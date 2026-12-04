@@ -1,0 +1,84 @@
+package id.ac.rekaptf.ui.account
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import id.ac.rekaptf.R
+import id.ac.rekaptf.data.GoogleIdentity
+import id.ac.rekaptf.data.GoogleSignIn
+import id.ac.rekaptf.data.GoogleSignInCancelled
+import id.ac.rekaptf.data.GoogleSignInFailed
+import id.ac.rekaptf.data.GoogleSignInUnavailable
+import id.ac.rekaptf.data.GoogleSignInUnreadable
+import id.ac.rekaptf.ui.components.Message
+import id.ac.rekaptf.ui.components.SecondaryAction
+import id.ac.rekaptf.ui.components.theme.RekapSpacing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Hasil pemilih akun Google yang diteruskan ke ViewModel akun. */
+internal sealed interface GoogleAccess {
+    data class Granted(val identity: GoogleIdentity) : GoogleAccess
+    data object Cancelled : GoogleAccess
+    data class Failed(val message: Message) : GoogleAccess
+}
+
+/**
+ * Menjalankan pemilih akun Google dari coroutine pemanggil lalu melaporkan hasilnya.
+ * Pembatalan tidak dianggap kesalahan dan tidak menampilkan pesan.
+ */
+internal fun requestGoogleAccess(
+    context: android.content.Context,
+    scope: CoroutineScope,
+    onResult: (GoogleAccess) -> Unit,
+) {
+    scope.launch {
+        val result = try {
+            GoogleAccess.Granted(GoogleSignIn.requestIdToken(context))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (cancelled: GoogleSignInCancelled) {
+            GoogleAccess.Cancelled
+        } catch (unavailable: GoogleSignInUnavailable) {
+            GoogleAccess.Failed(Message(R.string.google_unavailable))
+        } catch (unreadable: GoogleSignInUnreadable) {
+            GoogleAccess.Failed(Message(R.string.google_credential_unreadable))
+        } catch (failed: GoogleSignInFailed) {
+            GoogleAccess.Failed(Message(R.string.google_failed))
+        }
+        onResult(result)
+    }
+}
+
+/** Tombol sekunder Masuk dengan Google beserta catatan pemakaian akun. */
+@Composable
+internal fun GoogleSignInAction(
+    enabled: Boolean,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val configured = GoogleSignIn.configured()
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+    ) {
+        SecondaryAction(
+            onClick = onSignIn,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled && configured,
+        ) {
+            Text(stringResource(R.string.google_sign_in))
+        }
+        Text(
+            stringResource(if (configured) R.string.google_sign_in_note else R.string.google_not_configured),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

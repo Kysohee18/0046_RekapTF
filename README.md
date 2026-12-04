@@ -4,7 +4,26 @@ RekapTF membantu UMKM mencatat pemasukan dari bukti transfer Livin’ by Mandiri
 
 Repo ini memuat **pengumpulan Sprint 1**. Riwayat dibuat khusus untuk Sprint 1 (15 commit, tip `43b4258`) dan dipush ke `main` pada `https://github.com/Kysohee18/0046_RekapTF.git`; hash tip dicocokkan dengan `git ls-remote origin refs/heads/main`. Pekerjaan Sprint 2 dan 3 masih berada di folder pengembangan dan belum dikumpulkan.
 
-## Progres sprint
+## Sprint Desember 2026
+
+Dua sprint berlangsung pada **1–14** dan **15–28 Desember**. Penutupan dan penyerahan berlangsung **29–31 Desember**. [Sprint Backlog dan jadwal pelaporan GitHub](docs/sprint-desember-2026.md)
+
+## Status pengembangan per 30 November 2026
+
+Status berikut merujuk pada sumber pengembangan aktif. Cakupan kode yang sudah masuk cabang pengumpulan tercatat pada riwayat di bawah.
+
+Acuan dokumentasi terbaru adalah **SRS v0.9 A–G**, 45 halaman. Baseline Android `develop-rekaptf` berada di `c177a41` dengan perubahan OCR lokal pada working tree. Backend demo yang dipasangkan adalah Fiber pada `develop-wallet` commit `2a71a14`. Commit Android tersebut belum mewakili seluruh perubahan lokal OCR.
+
+| Bagian | Sudah ada | Bukti yang masih diperlukan |
+|---|---|---|
+| Akun UMKM | Daftar, login email, profil, penyegaran sesi, login dan penautan Google. | Uji APK terbaru dengan dua akun. Uji Google pada konfigurasi OAuth yang dipakai demo. |
+| Bukti transfer dan draf | ML Kit lokal dengan batch hingga 10 gambar; jalur multipart gambar tunggal; koreksi dan konfirmasi draf. | Build APK terbaru dan uji bukti sintetis, transfer, struk yang didukung, gambar panjang, serta kegagalan jaringan pada HP. |
+| Pencatatan manual | Input manual dengan `requestId` untuk retry, daftar dan pencarian transaksi. | Uji gangguan jaringan dan pengiriman ulang dari perangkat, lalu periksa riwayat serta total rekap. |
+| Rekap dan berkas | Rekap per periode, filter tersimpan, ekspor/buka PDF, baca snapshot JSON. | Uji rekap kosong, perubahan data saat proses ekspor, pemilih dokumen, dan hasil yang sesuai dengan layar. |
+| Ketentuan PAM | Kandidat lima CRUDS dan empat entitas terkait sudah dipetakan. | Demo setiap operasi, termasuk Create draf lewat ekstraksi. Konfirmasikan tafsir `dynamic fields` dengan dosen. |
+| Integrasi staging | APK dapat diberi URL API saat build. | Verifikasi APK dan versi backend yang tepat pada satu lingkungan HTTPS. |
+
+## Riwayat pengumpulan Sprint 1
 
 | Sprint | Fitur | Status | Bukti |
 |---|---|---|---|
@@ -21,22 +40,15 @@ Repo ini memuat **pengumpulan Sprint 1**. Riwayat dibuat khusus untuk Sprint 1 (
 
 Berkas `43b4258` disertakan hanya agar modul data dan navigasi tetap dapat dikompilasi; isinya milik Sprint 2 dan 3 sehingga tidak dihitung sebagai capaian Sprint 1.
 
-## Alur aplikasi
-
-![Diagram aktivitas RekapTF dari SRS v0.4](docs/alur-rekaptf.png)
-
-Sumber diagram adalah SRS RekapTF v0.4 di folder pengembangan.
-
 ## Pengembangan
 
-Jalankan API lokal dari root proyek dengan Go 1.26:
+Jalankan API lokal dari root repo backend dengan Go 1.26.
 
 ```powershell
-Set-Location backend
 go run .
 ```
 
-API mendengarkan di `127.0.0.1:8080` dalam mode demo. Gunakan data sintetis. Akun, kategori, dan pengirim dalam penyimpanan memori hilang saat API berhenti. [Kontrak API dan opsi PostgreSQL lokal](backend/README.md)
+API mendengarkan di `127.0.0.1:8080` dalam mode demo. Gunakan data sintetis. Akun, kategori, dan pengirim dalam penyimpanan memori hilang saat API berhenti. [Panduan RekapTF-backend](https://github.com/Kysohee18/RekapTF-backend/tree/develop-wallet)
 
 ### Uji APK Sprint 1
 
@@ -61,5 +73,5 @@ Belum termasuk pengumpulan ini. Skenarionya tetap dicatat agar tidak hilang:
 1. Pilih gambar bukti sintetis dari folder pengembangan (`docs/fixtures/`), baca pemberitahuan pemrosesan, lalu buat draf. Gambar belum disertakan di repo agar pengumpulan hanya memuat berkas Sprint 1.
 2. Periksa rekap rentang tanggal draf sebelum konfirmasi, lalu pastikan konfirmasi hanya menambah satu transaksi. Uji penolakan hapus transaksi yang masih merujuk kategori atau pengirim.
 3. Coba rekap harian, mingguan, bulanan, dan rentang pilihan; simpan filter bernama, lalu buka dan hapus filter tersebut.
-4. Putar perangkat saat pemilih tujuan snapshot JSON terbuka, lanjutkan penyimpanan, lalu buka berkas dan cocokkan isi serta totalnya dengan rekap saat ekspor dimulai.
+4. Pada sumber pengembangan aktif, simpan laporan PDF, buka kembali, dan cocokkan total dengan rekap saat ekspor dimulai. Uji pembacaan snapshot JSON lama tanpa perubahan riwayat.
 5. Catat varian dan ukuran APK, perangkat, waktu OCR lokal, waktu hingga draf, puncak memori, serta ketepatan nominal dan tanggal di [log kerja](log-kerja.md).

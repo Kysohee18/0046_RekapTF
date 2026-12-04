@@ -1,0 +1,395 @@
+package id.ac.rekaptf.data
+
+import java.util.Locale
+import java.time.LocalDate
+
+internal class EvidenceTextError(val unsupported: Boolean, val raw: String? = null) : IllegalArgumentException()
+
+/**
+ * Penanda format yang ditemukan pada satu pemindaian. Isinya hanya boolean agar
+ * log diagnostik tidak memuat teks OCR, nominal, rekening, referensi, atau gambar.
+ */
+internal data class EvidenceMarkers(
+    val brand: Boolean,
+    val success: Boolean,
+    val transferLabel: Boolean,
+    val qrBayar: Boolean,
+    val pembayaranQr: Boolean,
+    val referensiQris: Boolean,
+    val transferRupiahTitle: Boolean,
+) {
+    fun describe(): String =
+        "merek=$brand berhasil=$success labelTransfer=$transferLabel qrBayar=$qrBayar " +
+            "pembayaranQr=$pembayaranQr referensiQris=$referensiQris " +
+            "judulTransferRupiah=$transferRupiahTitle"
+}
+
+private val successPattern = Regex("""\b(?:transfer(?:\s+bi[- ]fast)?\s+(?:berhasil|sukses|successful)|successful\s+transfer)\b""")
+private val transactionSuccessPattern = Regex("""\btransaksi\s+berhasil\b""")
+private val transferDetailPattern = Regex("""(?im)^[ \t]*(?:nominal|jumlah|total|jenis|metode)[ \t]+transfer\b""")
+private val transferRupiah = Regex("""^transfer\s+rupiah\b""")
+private val brandTail = Regex("""\bby\s+mandiri\b""")
+private val failurePattern = Regex("""\b(?:(?:tidak|belum|not)\s+(?:berhasil|sukses|successful)|gagal|failed|unsuccessful|tertunda|pending)\b""")
+private val qrBayar = Regex("""\bqr\s+bayar\b""")
+private val pembayaranQr = Regex("""\bpembayaran\s+qr(?:is)?\b""")
+private val referensiQris = Regex("""\breferensi\s+qris\b""")
+private val currency = Regex("""(?:idr|rp)\.?\s*\d[\d.,]{0,24}""", RegexOption.IGNORE_CASE)
+private val bareAmount = Regex("""\d[\d.,]{0,24}""")
+private val principalLabel = Regex("""^(?:jumlah|nominal)(?: transfer)?(?:\s*[:\-]\s*|\s+|$)(.*)$""", RegexOption.IGNORE_CASE)
+private val totalLabel = Regex("""^total(?: transfer| transaksi| pembayaran)?(?:\s*[:\-]\s*|\s+|$)(.*)$""", RegexOption.IGNORE_CASE)
+private val feeOrBalanceLabel = Regex("""^(?:biaya|fee|saldo)\b""", RegexOption.IGNORE_CASE)
+private val datePattern = Regex("""\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+\p{L}{3,12}\s+\d{4})\b""", RegexOption.IGNORE_CASE)
+private val dateLabel = Regex("""^(?:tanggal|waktu)(?: transaksi| transfer)?(?:\s*[:\-]\s*|\s+|$)(.*)$""", RegexOption.IGNORE_CASE)
+private val nonTransactionDate = Regex(
+    """^(?:dicetak|(?:tanggal\s+)?(?:cetak|jatuh\s+tempo|kedaluwarsa|kadaluarsa)|berlaku\s+(?:sampai|hingga))\b""",
+    RegexOption.IGNORE_CASE,
+)
+private val headerTime = Regex("""\b(?:wib|wita|wit)\b""", RegexOption.IGNORE_CASE)
+private val payerLabel = Regex("""^(?:nama )?(?:pengirim|pembayar|dari|sumber dana)\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val referenceLabel = Regex("""^(?:(?:no\.?|nomor)\s+)?(?:referensi|ref)\b\.?\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val inlineReference = Regex("""[•·|]\s*(?:no\.?|nomor)\s+(?:referensi|ref)\b\.?\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9\-/.]{2,79})$""", RegexOption.IGNORE_CASE)
+private val payerName = Regex("""[\p{L}][\p{L}\p{M} .’'\-]{0,119}""")
+private val reference = Regex("""[A-Za-z0-9][A-Za-z0-9\-/.]{2,79}""")
+private val storeReceiptTitle = Regex("""^(?:struk|nota|k[uw]itansi|receipt)\b""", RegexOption.IGNORE_CASE)
+private val storeReceiptField = Regex("""^(kasir|subtotal|sub\s+total|ppn|tunai|kembali(?:an)?)\b""", RegexOption.IGNORE_CASE)
+private val unpaidReceipt = Regex(
+    """\b(?:belum\s+(?:dibayar|lunas)|menunggu\s+pembayaran|unpaid|payment\s+pending)\b""",
+    RegexOption.IGNORE_CASE,
+)
+private val payableLabel = Regex(
+    """^(?:grand\s+total|total\s+(?:bayar|pembayaran|belanja)|jumlah\s+bayar)\b[ \t:=\-]*(.*)$""",
+    RegexOption.IGNORE_CASE,
+)
+private val storeTotalLabel = Regex("""^total\b[ \t:=\-]*(.*)$""", RegexOption.IGNORE_CASE)
+private val receiptRupiah = Regex(
+    """^(?:rp\.?|idr)?\s*(?:(\d+|\d{1,3}(?:[. ]\d{3})+)(?:,00)?|(\d{1,3}(?:,\d{3})+)(?:\.00)?|(\d+)\.00)$""",
+    RegexOption.IGNORE_CASE,
+)
+private val relevantFieldLabel = Regex(
+    """(?i)\b(?:nominal|jumlah(?:\s+transfer|\s+bayar)?|grand\s+total|total(?:\s+bayar|\s+pembayaran|\s+belanja|\s+transfer|\s+transaksi)?|tanggal(?:\s+transaksi|\s+transfer)?|waktu(?:\s+transaksi|\s+transfer)?)\b""",
+)
+
+private fun receiptAmount(value: String): String? =
+    when {
+        currency.matches(value) ->
+            "Rp" + value.dropWhile { !it.isDigit() }
+        bareAmount.matches(value) -> "Rp" + value
+        else -> null
+    }
+
+private fun storeReceiptText(lines: List<String>, joined: String): String {
+    val fields = lines.mapNotNull { storeReceiptField.find(it)?.groupValues?.get(1)?.lowercase(Locale.ROOT) }
+        .map { if (it == "sub total") "subtotal" else if (it == "kembalian") "kembali" else it }
+        .toSet()
+    if ((lines.take(8).none(storeReceiptTitle::containsMatchIn) && fields.size < 2) ||
+        unpaidReceipt.containsMatchIn(joined)
+    ) {
+        throw EvidenceTextError(unsupported = true)
+    }
+
+    val payable = linkedSetOf<Long>()
+    val totals = linkedSetOf<Long>()
+    val labeledDates = linkedSetOf<String>()
+    val headerDates = linkedSetOf<String>()
+    var hasPayableLabel = false
+    for ((index, line) in lines.withIndex()) {
+        val next = lines.getOrNull(index + 1).orEmpty()
+        val payableValue = payableLabel.matchEntire(line)?.groupValues?.get(1)
+        val totalValue = payableValue ?: storeTotalLabel.matchEntire(line)?.groupValues?.get(1)
+        if (payableValue != null) hasPayableLabel = true
+        if (totalValue != null) {
+            val value = totalValue.trim().ifBlank { next }
+            val parsed = receiptRupiah.matchEntire(value)?.groupValues?.drop(1)?.firstOrNull(String::isNotEmpty)
+                ?.filter(Char::isDigit)?.toLongOrNull()?.takeIf { it > 0 }
+            parsed?.let { if (payableValue != null) payable.add(it) else totals.add(it) }
+        }
+
+        val previous = lines.getOrNull(index - 1).orEmpty()
+        if (nonTransactionDate.containsMatchIn(line) ||
+            (nonTransactionDate.containsMatchIn(previous) && !datePattern.containsMatchIn(previous))
+        ) continue
+        val labeled = dateLabel.matchEntire(line)?.groupValues?.get(1)?.trim()
+        if (labeled != null) {
+            datePattern.find(labeled.ifBlank { next })?.takeIf { it.range.first == 0 }
+                ?.value?.let(labeledDates::add)
+        } else if (index < 8) {
+            datePattern.find(line)?.takeIf { it.range.first == 0 }?.value?.let(headerDates::add)
+        }
+    }
+
+    val amount = (if (hasPayableLabel) payable else totals).singleOrNull()
+    val date = (if (labeledDates.isEmpty()) headerDates else labeledDates).singleOrNull()
+    return listOfNotNull("Struk", amount?.let { "Total Bayar: Rp$it" }, date?.let { "Tanggal: $it" })
+        .joinToString("\n")
+}
+
+internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> Unit = {}): String {
+    if (text.isBlank()) throw EvidenceTextError(unsupported = false)
+    val lines = text.take(32_768).lineSequence()
+        .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
+        .filter(String::isNotBlank).toList()
+    val lowerLines = lines.map { it.lowercase(Locale.ROOT) }
+    val joined = lowerLines.joinToString(" ")
+    val transferLabels = lowerLines.any(transferDetailPattern::containsMatchIn)
+    val transfers = successPattern.containsMatchIn(joined) ||
+        (transactionSuccessPattern.containsMatchIn(joined) && transferLabels)
+    // ML Kit can miss the stylized logo. Require the remaining brand text
+    // together with two receipt-specific transfer labels in that case.
+    val transferRupiahTitle = lowerLines.take(8).any(transferRupiah::containsMatchIn)
+    val brand = "livin" in joined ||
+        (brandTail.containsMatchIn(lowerLines.take(5).joinToString(" ")) &&
+            transferRupiahTitle &&
+            lowerLines.any { it.startsWith("metode transfer") })
+    val qrisBayar = qrBayar.containsMatchIn(joined)
+    val qrisPembayaran = pembayaranQr.containsMatchIn(joined)
+    val qrisReferensi = referensiQris.containsMatchIn(joined)
+    // Satu pemindaian: penanda dilaporkan sekali dari hasil yang sama, sebelum penolakan.
+    onMarkers(
+        EvidenceMarkers(
+            brand = brand,
+            success = transfers,
+            transferLabel = transferLabels,
+            qrBayar = qrisBayar,
+            pembayaranQr = qrisPembayaran,
+            referensiQris = qrisReferensi,
+            transferRupiahTitle = transferRupiahTitle,
+        ),
+    )
+    when (classifySupportedEvidence(text)) {
+        null -> throw EvidenceTextError(unsupported = true)
+        SupportedEvidenceKind.STORE_RECEIPT -> return storeReceiptText(lines, joined)
+        SupportedEvidenceKind.LIVIN_TRANSFER -> Unit
+    }
+
+    val principal = linkedSetOf<String>()
+    val totals = linkedSetOf<String>()
+    val standalones = linkedSetOf<String>()
+    val datedHeader = linkedSetOf<String>()
+    val labeledDates = linkedSetOf<String>()
+    val payers = linkedSetOf<String>()
+    val references = linkedSetOf<String>()
+    var hasFees = false
+
+    for ((index, line) in lines.withIndex()) {
+        val next = lines.getOrNull(index + 1).orEmpty()
+        val previous = lines.getOrNull(index - 1).orEmpty()
+        fun labeled(label: Regex, format: Regex): String? {
+            val value = label.matchEntire(line)?.groupValues?.get(1)?.trim() ?: return null
+            return value.ifBlank { next }.takeIf(format::matches)
+        }
+
+        if (feeOrBalanceLabel.containsMatchIn(line)) {
+            hasFees = hasFees || !lowerLines[index].startsWith("saldo")
+            continue
+        }
+        // A bare currency value on the line after a fee or balance label
+        // cannot be promoted to the transfer amount.
+        if (feeOrBalanceLabel.containsMatchIn(previous) && currency.matches(line)) continue
+
+        val principalValue = principalLabel.matchEntire(line)?.groupValues?.get(1)
+        val totalValue = totalLabel.matchEntire(line)?.groupValues?.get(1)
+        when {
+            principalValue != null -> receiptAmount(principalValue.trim().ifBlank { next })?.let(principal::add)
+            totalValue != null -> receiptAmount(totalValue.trim().ifBlank { next })?.let(totals::add)
+            currency.matches(line) && !totalLabel.matches(previous) && !principalLabel.matches(previous) ->
+                receiptAmount(line)?.let(standalones::add)
+        }
+
+        val metadataReference = inlineReference.find(line)?.groupValues?.get(1)
+        val followsUnrelatedDateLabel = nonTransactionDate.containsMatchIn(previous) &&
+            !datePattern.containsMatchIn(previous) &&
+            datePattern.find(line)?.range?.first == 0
+        val dateLine = line.takeUnless { followsUnrelatedDateLabel || nonTransactionDate.containsMatchIn(it) }
+        val date = dateLine?.let { datePattern.find(it)?.value }
+        val explicitDate = dateLine?.let { dateLabel.matchEntire(it)?.groupValues?.get(1) }
+        when {
+            date != null && (metadataReference != null || headerTime.containsMatchIn(line)) -> datedHeader += date
+            explicitDate != null -> {
+                val value = if (explicitDate.isBlank()) datePattern.matchEntire(next) else datePattern.find(explicitDate)
+                value?.value?.let(labeledDates::add)
+            }
+            date != null && datePattern.matches(line) && index <= 8 &&
+                (successPattern.containsMatchIn(lowerLines.getOrNull(index - 1).orEmpty()) ||
+                    transactionSuccessPattern.containsMatchIn(lowerLines.getOrNull(index - 1).orEmpty())) ->
+                datedHeader += date
+        }
+        if (date != null && metadataReference != null) references += metadataReference
+
+        labeled(payerLabel, payerName)?.takeUnless { name ->
+            val key = name.lowercase(Locale.ROOT)
+            key == "ke" || listOf("rekening", "bank", "mandiri", "livin", "tujuan", "penerima", "nomor",
+                "referensi", "jumlah", "nominal", "tanggal", "transfer", "ke ", "email", "telepon").any(key::startsWith)
+        }?.let(payers::add)
+        labeled(referenceLabel, reference)?.let(references::add)
+    }
+
+    val amount = when {
+        principal.isNotEmpty() -> principal.singleOrNull()
+        hasFees -> null
+        else -> (totals + standalones).singleOrNull()
+    }
+    val date = if (datedHeader.isNotEmpty()) datedHeader.singleOrNull() else labeledDates.singleOrNull()
+    val fields = listOfNotNull(
+        amount?.let { "Nominal: $it" },
+        date?.let { "Tanggal: $it" },
+        payers.singleOrNull()?.let { "Pengirim: $it" },
+        references.singleOrNull()?.let { "Referensi: $it" },
+    )
+    if (fields.isEmpty() && !lines.any(relevantFieldLabel::containsMatchIn)) {
+        throw EvidenceTextError(unsupported = false)
+    }
+    return (listOf("Livin’ by Mandiri", "Transfer Berhasil") + fields).joinToString("\n")
+}
+
+internal data class EvidenceFields(
+    val amount: Long? = null,
+    val paidOn: String = "",
+    val payerName: String = "",
+    val reference: String = "",
+) {
+    val complete: Boolean get() = amount != null && amount > 0 && paidOn.isNotEmpty()
+    val hasPrimaryField: Boolean get() = (amount != null && amount > 0) || paidOn.isNotEmpty()
+}
+
+/**
+ * Membaca kembali hasil [relevantEvidenceText] yang sudah dibatasi. Hanya baris
+ * berlabel kontrak yang diterima; nilai lain tidak boleh menjadi isian draf.
+ */
+internal fun parseEvidenceFields(text: String): EvidenceFields {
+    var amount: Long? = null
+    var paidOn = ""
+    var payerName = ""
+    var reference = ""
+    for (line in text.lineSequence()) {
+        when {
+            line.startsWith("Nominal: ") || line.startsWith("Total Bayar: ") -> line.substringAfter(": ")
+                .filter(Char::isDigit).toLongOrNull()?.takeIf { it > 0 }?.let { amount = it }
+            line.startsWith("Tanggal: ") -> toIsoEvidenceDate(line.removePrefix("Tanggal: ").trim())?.let { paidOn = it }
+            line.startsWith("Pengirim: ") -> payerName = line.removePrefix("Pengirim: ").trim().take(120)
+            line.startsWith("Referensi: ") -> reference = line.removePrefix("Referensi: ").trim().take(80)
+        }
+    }
+    return EvidenceFields(amount, paidOn, payerName, reference)
+}
+
+private fun toIsoEvidenceDate(value: String): String? {
+    val normalized = value.trim().replace(Regex("\\s+"), " ")
+    val numeric = Regex("""^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$""").matchEntire(normalized)
+    if (numeric != null) {
+        val (day, month, year) = numeric.destructured
+        return isoDate(year.toInt(), month.toInt(), day.toInt())
+    }
+    val iso = Regex("""^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$""").matchEntire(normalized)
+    if (iso != null) {
+        val (year, month, day) = iso.destructured
+        return isoDate(year.toInt(), month.toInt(), day.toInt())
+    }
+    val named = Regex("""^(\d{1,2})\s+(\p{L}{3,12})\s+(\d{4})$""", RegexOption.IGNORE_CASE)
+        .matchEntire(normalized) ?: return null
+    val (day, monthName, year) = named.destructured
+    val month = indonesianMonths[monthName.lowercase(Locale.ROOT)] ?: return null
+    return isoDate(year.toInt(), month, day.toInt())
+}
+
+internal fun normalizeEvidenceDate(value: String): String? = toIsoEvidenceDate(value)
+
+internal enum class SupportedEvidenceKind { LIVIN_TRANSFER, STORE_RECEIPT }
+
+internal fun canonicalMappedEvidenceText(text: String): String {
+    val lines = text.take(32_768).lineSequence()
+        .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
+        .filter(String::isNotBlank).toList()
+    val kind = classifySupportedEvidence(text) ?: throw EvidenceTextError(unsupported = true)
+    val amounts = linkedSetOf<Long>()
+    val dates = linkedSetOf<String>()
+    for ((index, line) in lines.withIndex()) {
+        val next = lines.getOrNull(index + 1).orEmpty()
+        val amountValue = sequenceOf(
+            principalLabel.matchEntire(line)?.groupValues?.get(1),
+            payableLabel.matchEntire(line)?.groupValues?.get(1),
+            totalLabel.matchEntire(line)?.groupValues?.get(1),
+        ).firstOrNull { it != null }
+        if (amountValue != null) {
+            val rawAmount = amountValue.trim().ifBlank { next }
+            val parsedAmount = if (kind == SupportedEvidenceKind.STORE_RECEIPT) {
+                receiptRupiah.matchEntire(rawAmount)?.groupValues?.drop(1)?.firstOrNull(String::isNotEmpty)
+                    ?.filter(Char::isDigit)?.toLongOrNull()
+            } else {
+                receiptAmount(rawAmount)?.filter(Char::isDigit)?.toLongOrNull()
+            }
+            parsedAmount?.takeIf { it > 0 }?.let(amounts::add)
+        }
+
+        if (nonTransactionDate.containsMatchIn(line)) continue
+        val dateValue = dateLabel.matchEntire(line)?.groupValues?.get(1)?.trim()
+        val candidate = if (dateValue != null) {
+            datePattern.find(dateValue.ifBlank { next })?.value
+        } else if (index < 8) {
+            datePattern.find(line)?.value
+        } else null
+        candidate?.let(::toIsoEvidenceDate)?.let(dates::add)
+    }
+    val fields = listOfNotNull(
+        amounts.singleOrNull()?.let { if (kind == SupportedEvidenceKind.STORE_RECEIPT) "Total Bayar: Rp$it" else "Nominal: Rp$it" },
+        dates.singleOrNull()?.let { "Tanggal: $it" },
+    )
+    val prefix = if (kind == SupportedEvidenceKind.STORE_RECEIPT) listOf("Struk")
+        else listOf("Livin’ by Mandiri", "Transfer Berhasil")
+    return (prefix + fields).joinToString("\n")
+}
+
+private val indonesianMonths = mapOf(
+    "jan" to 1, "januari" to 1,
+    "feb" to 2, "februari" to 2,
+    "mar" to 3, "maret" to 3,
+    "apr" to 4, "april" to 4,
+    "mei" to 5,
+    "jun" to 6, "juni" to 6,
+    "jul" to 7, "juli" to 7,
+    "agu" to 8, "agt" to 8, "agustus" to 8,
+    "sep" to 9, "sept" to 9, "september" to 9,
+    "okt" to 10, "oktober" to 10,
+    "nov" to 11, "november" to 11,
+    "des" to 12, "desember" to 12,
+)
+
+private fun isoDate(year: Int, month: Int, day: Int): String? = runCatching {
+    val date = LocalDate.of(year, month, day)
+    if (date.year == year && date.monthValue == month && date.dayOfMonth == day) date.toString() else null
+}.getOrNull()
+
+/**
+ * One classifier governs rejection and whole-image eligibility. Transfers must be
+ * successful Livin transfers; store receipts need a receipt title or two receipt
+ * fields. Standalone QRIS evidence, failed transfers, and unpaid receipts are
+ * rejected. A store receipt may list QRIS as its payment method.
+ */
+internal fun classifySupportedEvidence(text: String): SupportedEvidenceKind? {
+    if (text.isBlank()) return null
+    val lower = text.lowercase(Locale.ROOT)
+    if (failurePattern.containsMatchIn(lower) || unpaidReceipt.containsMatchIn(lower)) return null
+    val qrPayment = qrBayar.containsMatchIn(lower) ||
+        pembayaranQr.containsMatchIn(lower) || referensiQris.containsMatchIn(lower)
+
+    val lines = lower.lineSequence()
+        .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
+        .filter(String::isNotBlank).toList()
+    val transferLabels = lines.any(transferDetailPattern::containsMatchIn)
+    val successfulTransfer = successPattern.containsMatchIn(lower) ||
+        (transactionSuccessPattern.containsMatchIn(lower) && transferLabels)
+    val transferRupiahTitle = lines.take(8).any(transferRupiah::containsMatchIn)
+    val livinBrand = "livin" in lower ||
+        (brandTail.containsMatchIn(lines.take(5).joinToString(" ")) && transferRupiahTitle &&
+            lines.any { it.startsWith("metode transfer") })
+    if (livinBrand && successfulTransfer && !qrPayment) return SupportedEvidenceKind.LIVIN_TRANSFER
+
+    val receiptTitle = lines.take(8).any(storeReceiptTitle::containsMatchIn)
+    val receiptFields = lines.count(storeReceiptField::containsMatchIn)
+    return if (receiptTitle || (!qrPayment && receiptFields >= 2)) SupportedEvidenceKind.STORE_RECEIPT else null
+}
+
+internal fun isSupportedEvidence(text: String): Boolean = classifySupportedEvidence(text) != null
+
+/** True when a relevant amount/date label anchors a bounded image crop. */
+internal fun hasMappedEvidenceFields(text: String): Boolean =
+    text.lineSequence().any(relevantFieldLabel::containsMatchIn)

@@ -1,7 +1,6 @@
 package id.ac.rekaptf.navigation
 
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -64,7 +63,6 @@ import id.ac.rekaptf.ui.home.loadHome
 import kotlinx.coroutines.launch
 
 private const val SignIn = "sign-in"
-private const val Register = "register"
 private const val Home = "home"
 private const val DataAccount = "data-account"
 private const val RecordId = "recordId"
@@ -99,30 +97,18 @@ internal fun RekapApp(account: AccountViewModel = viewModel()) {
 @Composable
 private fun AccountNavigation(modifier: Modifier, account: AccountViewModel) {
     val nav = rememberNavController()
-    val state by account.state.collectAsStateWithLifecycle()
-    val entry by nav.currentBackStackEntryAsState()
-    val showRegister = entry?.destination?.route == Register
-    val back: () -> Unit = remember(nav, account) {
-        {
-            account.clearError()
-            nav.popBackStack()
-        }
-    }
     NavHost(nav, startDestination = SignIn, modifier = modifier) {
         composable(SignIn) {
             val screenState by account.state.collectAsStateWithLifecycle()
-            AccountScreen(false, screenState, account::signIn, {
-                account.clearError()
-                nav.navigate(Register) { launchSingleTop = true }
-            }, account::clearError)
+            AccountScreen(
+                state = screenState,
+                onEdit = account::clearError,
+                onGoogle = account::continueWithGoogle,
+                onGoogleLink = account::linkGoogle,
+                onGoogleCancel = account::cancelGoogleLink,
+                onGoogleFailure = account::reportGoogleFailure,
+            )
         }
-        composable(Register) {
-            val screenState by account.state.collectAsStateWithLifecycle()
-            AccountScreen(true, screenState, account::signIn, back, account::clearError)
-        }
-    }
-    BackHandler(enabled = state.busy || showRegister) {
-        if (!state.busy) back()
     }
 }
 

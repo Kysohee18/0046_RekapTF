@@ -10,7 +10,7 @@
     <string name="work_image_preview">Pratinjau bukti transfer yang dipilih</string>
     <string name="work_image_empty">Pilih satu foto atau screenshot bukti transfer masuk Livin’ by Mandiri.</string>
     <string name="work_ocr_google_disclosure">Teks pada gambar dibaca di perangkat. Teks yang relevan diproses melalui layanan AI untuk menyusun draf.</string>
-    <string name="work_ocr_baidu_disclosure">Gambar diproses melalui layanan OCR dan teks yang relevan diproses melalui layanan AI untuk menyusun draf.</string>
+    <string name="work_ocr_ai_disclosure">Gambar dikirim ke layanan AI untuk menyusun draf.</string>
     <string name="work_process_image">Proses bukti</string>
     <string name="work_cancel_process">Berhenti menunggu</string>
     <string name="work_ocr_note">Periksa nominal dan tanggal sebelum mengonfirmasi pemasukan.</string>
