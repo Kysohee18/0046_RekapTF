@@ -1,27 +1,27 @@
 # RekapTF
 
-RekapTF membantu UMKM mencatat pemasukan dari bukti transfer Livin’ by Mandiri dan melihat rekap per periode. Pengembangan dilakukan bertahap sesuai [log kerja](log-kerja.md).
+RekapTF membantu UMKM mencatat pemasukan manual, membuat draf dari struk yang jelas atau bukti transaksi Livin’ by Mandiri, dan melihat rekap per periode. Pengembangan dilakukan bertahap sesuai [log kerja](log-kerja.md).
 
-Repo ini memuat **pengumpulan Sprint 1**. Riwayat dibuat khusus untuk Sprint 1 (15 commit, tip `43b4258`) dan dipush ke `main` pada `https://github.com/Kysohee18/0046_RekapTF.git`; hash tip dicocokkan dengan `git ls-remote origin refs/heads/main`. Pekerjaan Sprint 2 dan 3 masih berada di folder pengembangan dan belum dikumpulkan.
+Repositori ini memuat aplikasi Android Jetpack Compose. Riwayat pengumpulan Sprint 1 dicatat di bawah sebagai acuan historis.
 
 ## Sprint Desember 2026
 
 Dua sprint berlangsung pada **1–14** dan **15–28 Desember**. Penutupan dan penyerahan berlangsung **29–31 Desember**. [Sprint Backlog dan jadwal pelaporan GitHub](docs/sprint-desember-2026.md)
 
-## Status pengembangan per 30 November 2026
+## Status pengembangan per 4 Desember 2026
 
-Status berikut merujuk pada sumber pengembangan aktif. Cakupan kode yang sudah masuk cabang pengumpulan tercatat pada riwayat di bawah.
+Status berikut merujuk pada cakupan aplikasi dan bukti uji yang sudah tersedia.
 
-Acuan dokumentasi terbaru adalah **SRS v0.9 A–G**, 45 halaman. Baseline Android `develop-rekaptf` berada di `c177a41` dengan perubahan OCR lokal pada working tree. Backend demo yang dipasangkan adalah Fiber pada `develop-wallet` commit `2a71a14`. Commit Android tersebut belum mewakili seluruh perubahan lokal OCR.
+Acuan perilaku adalah **SRS RekapTF v0.17** yang telah dikunci. Backend memakai Node.js dan Express, dengan PostgreSQL di Neon untuk staging.
 
 | Bagian | Sudah ada | Bukti yang masih diperlukan |
 |---|---|---|
-| Akun UMKM | Daftar, login email, profil, penyegaran sesi, login dan penautan Google. | Uji APK terbaru dengan dua akun. Uji Google pada konfigurasi OAuth yang dipakai demo. |
-| Bukti transfer dan draf | ML Kit lokal dengan batch hingga 10 gambar; jalur multipart gambar tunggal; koreksi dan konfirmasi draf. | Build APK terbaru dan uji bukti sintetis, transfer, struk yang didukung, gambar panjang, serta kegagalan jaringan pada HP. |
+| Akun UMKM | Masuk dan membuat akun lewat Google, penautan akun lama dengan verifikasi kepemilikan, penyegaran sesi, dan logout. | Uji Google Sign-In dan isolasi dua akun dari APK staging. |
+| Bukti dan draf | ML Kit membaca bukti di Android. Bidang utama valid menghasilkan draf tanpa AI. DeepSeek hanya membaca crop bidang yang diperlukan atau satu gambar utuh saat jenis bukti didukung dan strukturnya tidak dapat dipetakan. | Uji ketiga jalur dengan APK staging dan bukti sintetis. |
 | Pencatatan manual | Input manual dengan `requestId` untuk retry, daftar dan pencarian transaksi. | Uji gangguan jaringan dan pengiriman ulang dari perangkat, lalu periksa riwayat serta total rekap. |
 | Rekap dan berkas | Rekap per periode, filter tersimpan, ekspor/buka PDF, baca snapshot JSON. | Uji rekap kosong, perubahan data saat proses ekspor, pemilih dokumen, dan hasil yang sesuai dengan layar. |
 | Ketentuan PAM | Kandidat lima CRUDS dan empat entitas terkait sudah dipetakan. | Demo setiap operasi, termasuk Create draf lewat ekstraksi. Konfirmasikan tafsir `dynamic fields` dengan dosen. |
-| Integrasi staging | APK dapat diberi URL API saat build. | Verifikasi APK dan versi backend yang tepat pada satu lingkungan HTTPS. |
+| Integrasi staging | Azure Container Apps dan Neon staging merespons melalui HTTPS. Build lokal dan 22 tes unit Android lulus. | Lengkapi uji transaksi, rekap, dan persistensi dari APK sesuai AT-09. |
 
 ## Riwayat pengumpulan Sprint 1
 
@@ -42,15 +42,11 @@ Berkas `43b4258` disertakan hanya agar modul data dan navigasi tetap dapat dikom
 
 ## Pengembangan
 
-Jalankan API lokal dari root repo backend dengan Go 1.26.
+Gunakan [panduan backend Express RekapTF](https://github.com/Kysohee18/RekapTF-backend/blob/main/README.md) untuk menjalankan API lokal. Dari folder `express` pada repo backend, instal dependensi dengan `npm ci` lalu jalankan `npm start` sesuai konfigurasi README backend.
 
-```powershell
-go run .
-```
+Saat build APK untuk staging, isi properti Gradle `rekapApiBaseUrl` dengan URL HTTPS staging dan `rekapGoogleClientId` dengan Web OAuth Client ID yang sesuai dengan konfigurasi backend. Simpan konfigurasi lokal di luar Git. Pastikan endpoint `/health` mengembalikan `status: ok` dan `storage: postgres`.
 
-API mendengarkan di `127.0.0.1:8080` dalam mode demo. Gunakan data sintetis. Akun, kategori, dan pengirim dalam penyimpanan memori hilang saat API berhenti. [Panduan RekapTF-backend](https://github.com/Kysohee18/RekapTF-backend/tree/develop-wallet)
-
-### Uji APK Sprint 1
+### Catatan uji historis Sprint 1
 
 1. Buka root pengembangan di Android Studio dengan SDK Platform 37. Pengguna menjalankan Gradle Sync dan build Android; build APK tidak dijalankan oleh agent.
 2. Untuk **Run dari Android Studio ke HP lewat USB**, buat `rekap-debug.local.properties` di root proyek dengan isi `rekapDebugApiBaseUrl=http://127.0.0.1:8080`, lalu jalankan Run pada varian `debug`. Berkas ini diabaikan Git. Saat kembali memakai emulator, kosongkan nilai atau hapus berkas agar debug kembali ke `http://10.0.2.2:8080`.
@@ -68,7 +64,7 @@ API mendengarkan di `127.0.0.1:8080` dalam mode demo. Gunakan data sintetis. Aku
 
 ### Rencana uji Sprint 2 dan 3
 
-Belum termasuk pengumpulan ini. Skenarionya tetap dicatat agar tidak hilang:
+Untuk APK saat ini, cocokkan hasil setiap skenario dengan uji penerimaan SRS v0.17:
 
 1. Pilih gambar bukti sintetis dari folder pengembangan (`docs/fixtures/`), baca pemberitahuan pemrosesan, lalu buat draf. Gambar belum disertakan di repo agar pengumpulan hanya memuat berkas Sprint 1.
 2. Periksa rekap rentang tanggal draf sebelum konfirmasi, lalu pastikan konfirmasi hanya menambah satu transaksi. Uji penolakan hapus transaksi yang masih merujuk kategori atau pengirim.

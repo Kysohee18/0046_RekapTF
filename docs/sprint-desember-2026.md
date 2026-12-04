@@ -1,6 +1,6 @@
 # Sprint Backlog RekapTF — Desember 2026
 
-Periode 1–31 Desember 2026 (WIB). Status awal dicatat pada 30 November 2026.
+Periode 1–31 Desember 2026 (WIB). Status diperbarui pada 4 Desember 2026 sesuai acuan SRS v0.17.
 
 **Product Goal** — Siapkan APK yang dapat mendemokan pencatatan pemasukan UMKM dari masuk akun, mencatat transaksi manual atau dari bukti, hingga memeriksa rekap dan membuka laporan.
 
@@ -15,8 +15,8 @@ Periode 1–31 Desember 2026 (WIB). Status awal dicatat pada 30 November 2026.
 |---|---|---|---|---|---|
 | RTF-D01 | Utama | Android + API | Build APK debug dari sumber aktif dan uji akun | APK dapat terhubung ke API. Dua akun sintetis hanya melihat data masing-masing. Versi APK, commit API, dan perangkat dicatat. | Belum diverifikasi di APK terbaru |
 | RTF-D02 | Utama | Android + API | Uji manual, OCR lokal, dan konfirmasi draf | Koreksi nominal dan tanggal tersimpan. Retry manual dengan request ID yang sama dan konfirmasi ulang masing-masing hanya menghasilkan satu transaksi. Rekap hanya memasukkan transaksi terkonfirmasi. | Belum diverifikasi di APK terbaru |
-| RTF-D03 | Utama | Backend | Ulangi regresi Fiber dan jalankan suite PostgreSQL QA | Build, vet, dan tes tercatat. Suite PostgreSQL menjalankan skenario migrasi, rollback, persistensi, dan dompet bawaan memakai database uji terpisah. | Go lulus pada QA sebelumnya. Suite PostgreSQL menunggu DSN QA |
-| RTF-D04 | Utama | Backend | Build dan jalankan image Docker | Kontainer berjalan, port 8080 bisa diakses melalui pemetaan lokal dan health check melaporkan mode serta penyimpanan yang diharapkan. Tag atau digest dicatat. | Belum diverifikasi |
+| RTF-D03 | Utama | Backend | Jalankan regresi Express dan PostgreSQL QA | Lint, tes API, dan tes PostgreSQL tercatat. Verifikasi migrasi, isolasi akun, idempotensi, dan persistensi di database uji terpisah. | Lint lulus. Suite utama 32 lulus dan suite PostgreSQL 9 lulus pada QA lokal. |
+| RTF-D04 | Utama | Backend | Build dan jalankan image Docker | Kontainer berjalan, port 8080 bisa diakses melalui pemetaan lokal dan health check melaporkan mode serta penyimpanan yang diharapkan. Tag atau digest dicatat. | Build dan smoke test kontainer lokal lulus. Image staging tersedia di ACR. |
 
 ## Desember 2 · 15–28 Desember
 
@@ -24,12 +24,12 @@ Periode 1–31 Desember 2026 (WIB). Status awal dicatat pada 30 November 2026.
 |---|---|---|---|---|---|
 | RTF-D05 | Utama | Android + API | Uji rekap, filter tersimpan, dan laporan | Total rekap sesuai transaksi pada periode uji. PDF dapat disimpan dan dibuka, dan snapshot JSON lama bisa dibaca tanpa mengubah riwayat. | Belum diverifikasi di APK terbaru |
 | RTF-D06 | Utama | Android + API | Rekam bukti rubrik PAM dan latihan demo | Bukti per operasi untuk lima kandidat CRUDS (kategori, pengirim, draf, transaksi, rekap tersimpan), empat entitas yang berelasi, dan baca/tulis berkas. Catat penafsiran dynamic fields yang masih perlu dikonfirmasi. | Pemetaan tersedia. Bukti demo belum lengkap |
-| RTF-D07 | Jika akses siap | Backend + Android | Verifikasi Azure, Neon dan penyedia pada staging | Health terjangkau lewat HTTPS dan melaporkan PostgreSQL. Data sintetis tetap tersedia setelah API dimulai ulang. Uji DeepSeek nyata dan Baidu jika APK memakai unggah gambar. | Deploy dan koneksi dari Azure belum terverifikasi |
+| RTF-D07 | Jika akses siap | Backend + Android | Verifikasi Azure, Neon dan penyedia pada staging | Health terjangkau lewat HTTPS dan melaporkan PostgreSQL. Data sintetis tetap tersedia setelah API dimulai ulang. Uji tiga jalur OCR yang memprioritaskan ML Kit. Gunakan DeepSeek untuk pemulihan sesuai kondisi bukti. | Health Azure ke Neon dan uji provider DeepSeek langsung lulus. Pengujian dari APK masih terbuka. |
 | RTF-D08 | Jika masuk demo | Android + API | Uji Google Sign-In dan penautan akun | APK dengan audience yang sama dapat masuk lewat Google dan menautkan akun yang diuji. Hasil dan konfigurasi tanpa kredensial dicatat. | Belum diverifikasi di lingkungan demo |
 
 ## Penutupan · 29–31 Desember
 
-Cocokkan APK, versi API, SRS v0.9 A–G, README, dan skenario presentasi. Catat lingkungan yang benar-benar digunakan. Jika staging belum lolos, gunakan hasil demo lokal yang sudah diuji dan bawa pekerjaan tersisa ke Product Backlog. Tanggal 31 Desember adalah rekap penyerahan.
+Cocokkan APK, versi API, SRS v0.17, README, dan skenario presentasi. Catat lingkungan yang benar-benar digunakan. Jika staging belum lolos, gunakan hasil demo lokal yang sudah diuji dan bawa pekerjaan tersisa ke Product Backlog. Tanggal 31 Desember adalah rekap penyerahan.
 
 ## Pelaksanaan dan Definition of Done
 
