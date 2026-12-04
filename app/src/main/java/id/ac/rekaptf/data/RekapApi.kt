@@ -20,6 +20,7 @@ internal class RekapApi {
         token: String? = null,
         body: JSONObject? = null,
         upload: EvidenceUpload? = null,
+        fields: Map<String, String> = emptyMap(),
     ): JSONObject = withContext(Dispatchers.IO) {
         val connection = (endpoint(path).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -38,7 +39,7 @@ internal class RekapApi {
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 connection.outputStream.use { it.write(bytes) }
             } else if (upload != null) {
-                connection.sendEvidence(upload)
+                connection.sendEvidence(upload, fields)
             }
 
             val status = connection.responseCode
@@ -62,21 +63,24 @@ internal class RekapApi {
         }
     }
 
-    private fun HttpURLConnection.sendEvidence(upload: EvidenceUpload) {
+    private fun HttpURLConnection.sendEvidence(upload: EvidenceUpload, fields: Map<String, String>) {
         val boundary = UUID.randomUUID().toString()
         val ext = if (upload.mimeType == "image/png") "png" else "jpg"
-        val header = ("--$boundary\r\n" +
+        val chunks = mutableListOf<ByteArray>()
+        for ((name, value) in fields) {
+            chunks += ("--$boundary\r\n" +
+                "Content-Disposition: form-data; name=\"$name\"\r\n\r\n" +
+                value + "\r\n").toByteArray()
+        }
+        chunks += ("--$boundary\r\n" +
             "Content-Disposition: form-data; name=\"image\"; filename=\"bukti.$ext\"\r\n" +
             "Content-Type: ${upload.mimeType}\r\n\r\n").toByteArray()
-        val footer = "\r\n--$boundary--\r\n".toByteArray()
+        chunks += upload.bytes
+        chunks += "\r\n--$boundary--\r\n".toByteArray()
         doOutput = true
-        setFixedLengthStreamingMode(header.size + upload.bytes.size + footer.size)
+        setFixedLengthStreamingMode(chunks.sumOf { it.size })
         setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-        outputStream.use {
-            it.write(header)
-            it.write(upload.bytes)
-            it.write(footer)
-        }
+        outputStream.use { output -> chunks.forEach(output::write) }
     }
 
     private fun endpoint(path: String): URI {

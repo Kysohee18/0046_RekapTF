@@ -203,7 +203,7 @@ internal fun EvidenceRoute(
                         title = stringResource(
                             if (local) R.string.design_evidence_local_title else R.string.design_evidence_cloud_title,
                         ),
-                        body = stringResource(if (local) R.string.design_evidence_local_body else R.string.work_ocr_baidu_disclosure),
+                        body = stringResource(if (local) R.string.design_evidence_local_body else R.string.work_ocr_ai_disclosure),
                     )
                     if (demo == true) {
                         Text(

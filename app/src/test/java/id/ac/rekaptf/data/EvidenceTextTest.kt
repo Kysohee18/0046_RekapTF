@@ -1,0 +1,281 @@
+package id.ac.rekaptf.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EvidenceTextTest {
+    @Test
+    fun sendsOnlyPaidTotalAndTransactionDateFromStoreReceipt() {
+        val receipt = """
+            TOKO CONTOH
+            Struk Belanja
+            24/11/2026 14:52
+            Kopi x 2 Rp32.000
+            Subtotal Rp32.000
+            PPN Rp3.520
+            TOTAL
+            Rp35.520,00
+            Tunai Rp50.000
+            Kembali Rp14.480
+            No. kartu: 0123456789
+            Dicetak 26 Nov 2026
+        """.trimIndent()
+
+        assertEquals(
+            "Struk\nTotal Bayar: Rp35520\nTanggal: 24/11/2026",
+            relevantEvidenceText(receipt),
+        )
+    }
+
+    @Test
+    fun recognizesReceiptWithQrPaymentWithoutAcceptingStandaloneQrProof() {
+        val receipt = "Nota Penjualan\nTotal Bayar Rp27.000\nPembayaran QRIS\nReferensi QRIS: RAHASIA-123"
+        assertEquals("Struk\nTotal Bayar: Rp27000", relevantEvidenceText(receipt))
+        assertTrue(
+            assertThrows(EvidenceTextError::class.java) {
+                relevantEvidenceText("QR Bayar\nTotal Bayar Rp27.000\nPembayaran QRIS")
+            }.unsupported,
+        )
+    }
+
+    @Test
+    fun acceptsStoreReceiptWithoutTitleWhenItHasSeveralReceiptFields() {
+        val receipt = "TOKO CONTOH\nKasir: A\nSubtotal 20.000\nTOTAL BAYAR   18.000\nTunai 20.000\nKembali 2.000"
+        assertEquals("Struk\nTotal Bayar: Rp18000", relevantEvidenceText(receipt))
+    }
+
+    @Test
+    fun doesNotGuessTotalFromSubtotalCashChangeOrUnpaidReceipt() {
+        listOf(
+            "Struk\nSubtotal Rp60.000\nTunai Rp100.000\nKembali Rp40.000",
+            "Struk\nTotal Bayar Rp60.000\nTotal Bayar Rp70.000",
+            "Struk\nTotal Bayar Rp60.500,50",
+        ).forEach { receipt ->
+            assertFalse(parseEvidenceFields(relevantEvidenceText(receipt)).hasPrimaryField)
+        }
+        assertTrue(
+            assertThrows(EvidenceTextError::class.java) {
+                relevantEvidenceText("Struk\nTotal Bayar Rp60.000\nBelum Dibayar")
+            }.unsupported,
+        )
+    }
+
+    @Test
+    fun readsReceiptWhenOcrSplitsBrandAndSeparatesLabelsFromValues() {
+        val receipt = """
+            by
+            Mandiri
+            Transfer Rupiah
+            Transfer Berhasil!
+            18 Nov 2026 • WIB • No. Ref. UJI-REKAP-018
+            Detail Transaksi
+            Metode Transfer
+            Total Transaksi
+            Rekening Sumber
+            Sesama Bank Mandiri
+            Rp 97.500
+            Bank Mandiri - 000011112222
+        """.trimIndent()
+
+        assertEquals(
+            """
+                Livin’ by Mandiri
+                Transfer Berhasil
+                Nominal: Rp97.500
+                Tanggal: 18 Nov 2026
+                Referensi: UJI-REKAP-018
+            """.trimIndent(),
+            relevantEvidenceText(receipt),
+        )
+    }
+
+    @Test
+    fun prefersPrincipalAndTransactionHeaderToFeesTotalAndOtherDates() {
+        val receipt = """
+            Livin’ by Mandiri
+            Transaksi Berhasil
+            21 Nov 2026 • 12:30 WIB • No. Ref. UJI-021
+            Nominal Transfer
+            Rp 81.500
+            Biaya Admin
+            Rp 2.500
+            Total Transaksi: Rp84.000
+            Dicetak 25 Nov 2026
+            Pengirim: Pembayar Contoh
+        """.trimIndent()
+
+        assertEquals(
+            """
+                Livin’ by Mandiri
+                Transfer Berhasil
+                Nominal: Rp81.500
+                Tanggal: 21 Nov 2026
+                Pengirim: Pembayar Contoh
+                Referensi: UJI-021
+            """.trimIndent(),
+            relevantEvidenceText(receipt),
+        )
+    }
+
+    @Test
+    fun leavesAmountForUserToCheckWhenOnlyFeeInclusiveTotalIsVisible() {
+        val receipt = """
+            Livin’ by Mandiri
+            Transfer berhasil
+            Tanggal Transfer: 2026-11-19
+            Biaya Admin: Rp2.500
+            Total Transaksi: Rp84.000
+        """.trimIndent()
+
+        val filtered = relevantEvidenceText(receipt)
+        assertTrue("Tanggal: 2026-11-19" in filtered)
+        assertFalse("Nominal:" in filtered)
+    }
+
+    @Test
+    fun rejectsQrPaymentFailedTransferAndBankNameWithoutTransferTemplate() {
+        listOf(
+            "Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000",
+            "Livin’ by Mandiri\nTransfer belum berhasil\nNominal Transfer: Rp10.000",
+            "Bank Mandiri\nTransfer Rupiah\nTransfer Berhasil\nMetode Transfer\nRp10.000",
+            "by Mandiri\nTransfer Berhasil\nRp10.000",
+        ).forEach { receipt ->
+            assertTrue(assertThrows(EvidenceTextError::class.java) { relevantEvidenceText(receipt) }.unsupported)
+        }
+    }
+
+    @Test
+    fun preservesExistingCurrencyOnlyTransferFormat() {
+        assertEquals(
+            "Livin’ by Mandiri\nTransfer Berhasil\nNominal: Rp92.000,00",
+            relevantEvidenceText("Livin’ by Mandiri\nTransfer BI-FAST Sukses\nRp92.000,00"),
+        )
+    }
+
+    @Test
+    fun doesNotFillTransactionDateFromPrintDate() {
+        val receipt = "Livin’ by Mandiri\nTransfer Berhasil\nRp92.000\nDicetak 28 Nov 2026"
+        assertFalse("Tanggal:" in relevantEvidenceText(receipt))
+    }
+
+    @Test
+    fun ignoresUnrelatedDatesSeparatedFromTheirLabel() {
+        val receipt = """
+            Livin’ by Mandiri
+            Transfer Berhasil
+            Tanggal Cetak
+            28 Nov 2026 • 09:00 WIB
+            Berlaku Hingga
+            30 Nov 2026
+            Rp92.000
+        """.trimIndent()
+        assertFalse("Tanggal:" in relevantEvidenceText(receipt))
+    }
+
+    @Test
+    fun readsStandaloneDateDirectlyUnderSuccessHeader() {
+        val receipt = "Livin’ by Mandiri\nTransfer Berhasil\n18 Nov 2026\nRp92.000"
+        assertTrue("Tanggal: 18 Nov 2026" in relevantEvidenceText(receipt))
+    }
+
+    @Test
+    fun reportsFormatMarkersOnlyForRejectedQrPayment() {
+        var markers: EvidenceMarkers? = null
+        assertThrows(EvidenceTextError::class.java) {
+            relevantEvidenceText("Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000") {
+                markers = it
+            }
+        }
+        val seen = requireNotNull(markers)
+        assertTrue(seen.brand)
+        assertTrue(seen.qrBayar)
+        assertFalse(seen.pembayaranQr)
+        assertTrue(seen.referensiQris)
+        assertFalse(seen.describe().any(Char::isDigit))
+    }
+
+    @Test
+    fun rejectsQrPaymentWhenBrandAndTitleAreSplitAcrossLines() {
+        val receipt = "by\nmandiri\nQR Bayar\nPembayaran QRIS berhasil\nDetail Transaksi\nTotal Transaksi"
+        var markers: EvidenceMarkers? = null
+        assertTrue(
+            assertThrows(EvidenceTextError::class.java) {
+                relevantEvidenceText(receipt) { markers = it }
+            }.unsupported,
+        )
+        val seen = requireNotNull(markers)
+        assertFalse(seen.success)
+        assertTrue(seen.qrBayar)
+        assertTrue(seen.pembayaranQr)
+        assertFalse(seen.referensiQris)
+    }
+
+    @Test
+    fun confirmsTransferRupiahTitleMarkerWithoutReceiptData() {
+        var markers: EvidenceMarkers? = null
+        assertThrows(EvidenceTextError::class.java) {
+            relevantEvidenceText("Livin’ by Mandiri\nTransfer Rupiah\nQR Bayar\nNominal: Rp10.000") {
+                markers = it
+            }
+        }
+        assertTrue(requireNotNull(markers).transferRupiahTitle)
+    }
+
+
+    @Test
+    fun parsesCompleteLocalFieldsWithoutAi() {
+        val fields = parseEvidenceFields(
+            "Struk\nTotal Bayar: Rp35520\nTanggal: 24/11/2026\nPengirim: Toko\nReferensi: REF-1",
+        )
+        assertTrue(fields.complete)
+        assertEquals(35520L, fields.amount)
+        assertEquals("2026-11-24", fields.paidOn)
+        assertEquals("Toko", fields.payerName)
+        assertEquals("REF-1", fields.reference)
+    }
+
+    @Test
+    fun incompleteOrInvalidLocalFieldsAreNotSentAsStructured() {
+        assertFalse(parseEvidenceFields("Struk\nTanggal: 2026-02-30").complete)
+        assertFalse(parseEvidenceFields("Struk\nTotal Bayar: Rp0\nTanggal: 2026-11-22").complete)
+        assertFalse(parseEvidenceFields("Struk\nTotal Bayar: Rp12500").complete)
+    }
+
+    @Test
+    fun onlySupportedProofCanUseWholeImageFallback() {
+        assertTrue(
+            isSupportedEvidence(
+                """
+                Livin’ by Mandiri
+                Transfer Berhasil
+                Rp125.000
+                Tanggal 2026-11-22
+                """.trimIndent(),
+            ),
+        )
+        assertTrue(
+            isSupportedEvidence(
+                """
+                TOKO CONTOH
+                Struk Belanja
+                Total Bayar Rp35.520
+                """.trimIndent(),
+            ),
+        )
+        assertFalse(isSupportedEvidence("Transfer Berhasil\nRp125.000"))
+        assertFalse(isSupportedEvidence("Transfer Gagal\nRp125.000"))
+        assertFalse(
+            isSupportedEvidence(
+                """
+                QR Bayar
+                Total Bayar Rp27.000
+                Pembayaran QRIS
+                """.trimIndent(),
+            ),
+        )
+        assertFalse(isSupportedEvidence("Tidak ada bukti"))
+    }
+}

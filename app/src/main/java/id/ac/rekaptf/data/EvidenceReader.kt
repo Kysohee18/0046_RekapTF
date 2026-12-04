@@ -4,19 +4,23 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.media.ExifInterface
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.StringRes
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import id.ac.rekaptf.BuildConfig
 import id.ac.rekaptf.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.Locale
 
 internal class EvidenceError(@StringRes val text: Int) : IOException()
 
@@ -28,27 +32,218 @@ internal class EvidenceReader(context: Context) {
     }
 
     suspend fun extract(uri: Uri, repository: RekapRepository): Income {
-        if (!BuildConfig.REKAP_LOCAL_OCR) {
-            val image = withContext(Dispatchers.IO) { originalImage(uri) }
-            return repository.extractEvidence(image.bytes, image.mimeType)
+        var rawText = ""
+        val recognised = try {
+            withContext(Dispatchers.IO) {
+                val bounds = imageBounds(uri)
+                val sample = sampleSize(bounds, maxSide = 4096, maxPixels = 2_500_000L)
+                val detailedSample = sampleSize(bounds, maxSide = 8192, maxPixels = 5_000_000L)
+                var firstPass: LocalText? = null
+                try {
+                    firstPass = extractText(uri, sample)
+                    rawText = firstPass.raw
+                } catch (error: EvidenceTextError) {
+                    if (sample == detailedSample) throw error
+                }
+                if (firstPass != null && (sample == detailedSample || keyFieldCount(firstPass.relevant) == 2)) {
+                    firstPass
+                } else {
+                    try {
+                        val detailed = extractText(uri, detailedSample)
+                        rawText = detailed.raw
+                        if (firstPass == null || keyFieldCount(detailed.relevant) > keyFieldCount(firstPass.relevant)) detailed else firstPass
+                    } catch (error: EvidenceTextError) {
+                        firstPass ?: throw error
+                    } catch (error: EvidenceError) {
+                        firstPass ?: throw error
+                    }
+                }
+            }
+        } catch (error: EvidenceTextError) {
+            rawText = error.raw ?: rawText
+            val kind = if (error.unsupported) null else classifySupportedEvidence(rawText)
+            when {
+                kind == null -> throw EvidenceError(
+                    if (error.unsupported) R.string.evidence_unsupported_error else R.string.evidence_ocr_error,
+                )
+                hasMappedEvidenceFields(rawText) -> LocalText(rawText, canonicalMappedEvidenceText(rawText), kind)
+                else -> {
+                    val image = withContext(Dispatchers.IO) { originalImage(uri) }
+                    return repository.extractEvidence(image.bytes, image.mimeType)
+                }
+            }
         }
-        val bitmap = withContext(Dispatchers.IO) { decode(uri, maxSide = 8192, maxPixels = 5_000_000L) }
-        val text = recognize(bitmap)
-        val relevant = withContext(Dispatchers.Default) { relevantEvidenceText(text) }
-        return repository.extractEvidence(relevant)
+        var fields = parseEvidenceFields(recognised.relevant)
+        if (!fields.complete) {
+            fields = try {
+                withContext(Dispatchers.IO) { fillMissingFields(uri, fields, repository, recognised.kind) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: SessionExpired) {
+                throw error
+            } catch (_: Exception) {
+                fields
+            }
+        }
+        if (fields.complete || fields.hasPrimaryField) return repository.extractStructured(fields)
+        throw EvidenceError(R.string.evidence_ocr_error)
     }
 
-    private fun decode(uri: Uri, maxSide: Int, maxPixels: Long): Bitmap = try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw EvidenceError(R.string.evidence_read_error)
+    private fun keyFieldCount(text: String): Int = text.lineSequence().count {
+        it.startsWith("Nominal: ") || it.startsWith("Total Bayar: ") || it.startsWith("Tanggal: ")
+    }
 
+    private suspend fun extractText(uri: Uri, sample: Int): LocalText {
+        val raw = recognize(decode(uri, sample)).text
+        val relevant = try {
+            withContext(Dispatchers.Default) {
+                relevantEvidenceText(raw) { markers ->
+                    if (BuildConfig.DEBUG) Log.d(EvidenceTag, "penanda bukti " + markers.describe())
+                }
+            }
+        } catch (error: EvidenceTextError) {
+            throw EvidenceTextError(error.unsupported, raw)
+        }
+        val kind = classifySupportedEvidence(raw) ?: throw EvidenceTextError(unsupported = false, raw = raw)
+        return LocalText(raw, relevant, kind)
+    }
+
+    private data class LocalText(
+        val raw: String,
+        val relevant: String,
+        val kind: SupportedEvidenceKind,
+    )
+
+    private suspend fun fillMissingFields(
+        uri: Uri,
+        fields: EvidenceFields,
+        repository: RekapRepository,
+        kind: SupportedEvidenceKind,
+    ): EvidenceFields {
+        val bitmap = decode(uri, maxSide = 4096, maxPixels = 2_500_000L)
+        val text = try {
+            recognize(bitmap)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: SessionExpired) {
+            throw error
+        } catch (_: Exception) {
+            return fields
+        } finally {
+            bitmap.recycle()
+        }
+        var resolved = fields
+        if (resolved.amount == null) {
+            val value = recoverField(uri, text, repository, "amount", kind)
+            if (value is Number && value.toLong() > 0) resolved = resolved.copy(amount = value.toLong())
+        }
+        if (resolved.paidOn.isEmpty()) {
+            val value = recoverField(uri, text, repository, "paidOn", kind)
+            if (value is String) normalizeEvidenceDate(value)?.let { resolved = resolved.copy(paidOn = it) }
+        }
+        return resolved
+    }
+
+    private suspend fun recoverField(
+        uri: Uri,
+        text: Text,
+        repository: RekapRepository,
+        field: String,
+        kind: SupportedEvidenceKind,
+    ): Any? {
+        return try {
+            val crop = cropField(uri, text, field) ?: return null
+            repositoryField(repository, crop, field, kind)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: SessionExpired) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun repositoryField(
+        repository: RekapRepository,
+        crop: ByteArray,
+        field: String,
+        kind: SupportedEvidenceKind,
+    ): Any? {
+        val context = if (kind == SupportedEvidenceKind.STORE_RECEIPT) {
+            "Struk belanja"
+        } else {
+            "Bukti transfer Livin’"
+        }
+        return repository.extractField(crop, "image/png", field, context).opt(field)
+    }
+
+    private fun cropField(uri: Uri, text: Text, field: String): ByteArray? {
+        val image = decode(uri, maxSide = 4096, maxPixels = 2_500_000L)
+        try {
+            val labels = if (field == "amount") {
+                Regex("""(?i)\b(?:nominal(?:\s+transfer)?|jumlah(?:\s+(?:transfer|bayar))?|grand\s+total|total\s+(?:bayar|pembayaran|belanja|transfer|transaksi))\b""")
+            } else {
+                Regex("""(?i)\b(?:tanggal|waktu)\b""")
+            }
+            val matches = mutableListOf<Rect>()
+            val plainTotals = mutableListOf<Rect>()
+            for (block in text.textBlocks) for ((index, line) in block.lines.withIndex()) {
+                val explicit = labels.containsMatchIn(line.text)
+                val plainTotal = field == "amount" && Regex("""(?i)^\s*total\s*[:\-]?\s*$""").matches(line.text)
+                if (!explicit && !plainTotal) continue
+                val box = Rect(line.boundingBox ?: continue)
+                block.lines.getOrNull(index + 1)?.boundingBox?.let { box.union(it) }
+                if (explicit) matches += box else plainTotals += box
+            }
+            // Several candidate fields are ambiguous. Never merge distant regions
+            // into a large upload; let the user correct or reselect the evidence.
+            val candidates = if (matches.isEmpty()) plainTotals else matches
+            if (candidates.size != 1) return null
+            val area = candidates.single()
+            area.inset(-8, -8)
+            area.intersect(0, 0, image.width, image.height)
+            if (area.width() < 15 || area.height() < 15) return null
+            val crop = Bitmap.createBitmap(image, area.left, area.top, area.width(), area.height())
+            return try {
+                ByteArrayOutputStream().use { output ->
+                    if (!crop.compress(Bitmap.CompressFormat.PNG, 100, output)) throw EvidenceError(R.string.evidence_read_error)
+                    output.toByteArray().takeIf { it.size <= 4 * 1024 * 1024 }
+                }
+            } finally {
+                if (crop !== image) crop.recycle()
+            }
+        } finally {
+            image.recycle()
+        }
+    }
+
+    private fun imageBounds(uri: Uri): BitmapFactory.Options {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        try {
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        } catch (_: IOException) {
+            throw EvidenceError(R.string.evidence_read_error)
+        } catch (_: SecurityException) {
+            throw EvidenceError(R.string.evidence_read_error)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw EvidenceError(R.string.evidence_read_error)
+        return bounds
+    }
+
+    private fun sampleSize(bounds: BitmapFactory.Options, maxSide: Int, maxPixels: Long): Int {
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight).toLong() > maxSide.toLong() * sample ||
             bounds.outWidth.toLong() * bounds.outHeight > maxPixels * sample * sample
         ) {
             sample *= 2
         }
+        return sample
+    }
+
+    private fun decode(uri: Uri, maxSide: Int, maxPixels: Long): Bitmap =
+        decode(uri, sampleSize(imageBounds(uri), maxSide, maxPixels))
+
+    private fun decode(uri: Uri, sample: Int): Bitmap = try {
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
@@ -127,7 +322,7 @@ internal class EvidenceReader(context: Context) {
     private fun ByteArray.startsWith(signature: ByteArray): Boolean =
         size >= signature.size && signature.indices.all { this[it] == signature[it] }
 
-    private suspend fun recognize(image: Bitmap): String = suspendCancellableCoroutine { continuation ->
+    private suspend fun recognize(image: Bitmap): Text = suspendCancellableCoroutine { continuation ->
         if (!continuation.isActive) {
             image.recycle()
             return@suspendCancellableCoroutine
@@ -145,7 +340,7 @@ internal class EvidenceReader(context: Context) {
                 image.recycle()
                 if (continuation.isActive) {
                     val result = if (task.isSuccessful) {
-                        Result.success(task.result.text)
+                        Result.success(task.result)
                     } else {
                         Result.failure(EvidenceError(R.string.evidence_ocr_error))
                     }
@@ -162,53 +357,9 @@ internal class EvidenceReader(context: Context) {
     }
 
     private companion object {
+        const val EvidenceTag = "RekapTF-Evidence"
+
         val JpegSignature = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
         val PngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     }
-}
-
-private val successPattern = Regex("""\b(?:transfer(?:\s+bi[- ]fast)?\s+(?:berhasil|sukses|successful)|successful\s+transfer)\b""")
-private val transactionSuccessPattern = Regex("""\btransaksi\s+berhasil\b""")
-private val transferDetailPattern = Regex("""(?im)^[ \t]*(?:nominal|jumlah|total|jenis|metode)[ \t]+transfer\b""")
-private val failurePattern = Regex("""\b(?:(?:tidak|belum|not)\s+(?:berhasil|sukses|successful)|gagal|failed|unsuccessful|tertunda|pending)\b""")
-private val amountPattern = Regex("""\b(?:idr|rp)\.?\s*\d[\d.,]{0,24}""", RegexOption.IGNORE_CASE)
-private val datePattern = Regex("""\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}\s+\p{L}{3,12}\s+\d{4})\b""")
-private val amountLabel = Regex("""^(?:jumlah|nominal|total)(?: transfer)?\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
-private val payerLabel = Regex("""^(?:nama )?(?:pengirim|pembayar|dari|sumber dana)\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
-private val referenceLabel = Regex("""^(?:(?:no\.?|nomor)\s+)?(?:referensi|ref)\b\.?\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
-private val bareAmount = Regex("""\d[\d.,]{0,24}""")
-private val payerName = Regex("""[\p{L}][\p{L}\p{M} .’'\-]{0,119}""")
-private val reference = Regex("""[A-Za-z0-9][A-Za-z0-9\-/.]{2,79}""")
-
-private fun relevantEvidenceText(text: String): String {
-    if (text.isBlank()) throw EvidenceError(R.string.evidence_ocr_error)
-    val lines = text.take(32_768).lineSequence().map(String::trim).filter(String::isNotBlank).toList()
-    val joined = lines.joinToString(" ").lowercase(Locale.ROOT)
-    val successfulTransfer = successPattern.containsMatchIn(joined) ||
-        (transactionSuccessPattern.containsMatchIn(joined) &&
-            transferDetailPattern.containsMatchIn(lines.joinToString("\n")))
-    if ("livin" !in joined || !successfulTransfer || failurePattern.containsMatchIn(joined)) {
-        throw EvidenceError(R.string.evidence_unsupported_error)
-    }
-    val fields = linkedSetOf<String>()
-    for ((index, line) in lines.withIndex()) {
-        val lower = line.lowercase(Locale.ROOT)
-        if (listOf("biaya", "fee", "saldo").any { it in lower }) continue
-        fun labeled(label: Regex, format: Regex): String? {
-            val value = label.matchEntire(line)?.groupValues?.get(1)?.trim() ?: return null
-            return value.ifBlank { lines.getOrNull(index + 1).orEmpty() }.takeIf(format::matches)
-        }
-        val amount = amountPattern.find(line)?.value ?: labeled(amountLabel, bareAmount)
-        amount?.let { fields += "Nominal: $it" }
-        datePattern.find(line)?.value?.let { fields += "Tanggal: $it" }
-        labeled(payerLabel, payerName)?.takeUnless { name ->
-            val key = name.lowercase(Locale.ROOT)
-            key == "ke" || listOf("rekening", "bank", "mandiri", "livin", "tujuan", "penerima", "nomor",
-                "referensi", "jumlah", "nominal", "tanggal", "transfer", "ke ", "email", "telepon").any(key::startsWith)
-        }?.let { fields += "Pengirim: $it" }
-        labeled(referenceLabel, reference)?.let { fields += "Referensi: $it" }
-        if (fields.size >= 24) break
-    }
-    if (fields.isEmpty()) throw EvidenceError(R.string.evidence_ocr_error)
-    return (listOf("Livin’ by Mandiri", "Transfer Berhasil") + fields.take(24)).joinToString("\n")
 }

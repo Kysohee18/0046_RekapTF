@@ -80,9 +80,30 @@ internal class RekapRepository {
         authenticated("POST", "/v1/drafts/extract-text", JSONObject().put("text", rawText)),
     )
 
+    /** Menyimpan draf dari bidang lokal yang sudah valid tanpa memanggil AI. */
+    suspend fun extractStructured(fields: EvidenceFields): Income = Income(
+        authenticated(
+            "POST", "/v1/drafts/structured",
+            JSONObject()
+                .put("amount", fields.amount)
+                .put("paidOn", fields.paidOn)
+                .put("payerName", fields.payerName)
+                .put("reference", fields.reference)
+                .put("type", "income"),
+        ),
+    )
+
     suspend fun extractEvidence(image: ByteArray, mimeType: String): Income = Income(
         authenticated("POST", "/v1/drafts/extract", upload = EvidenceUpload(image, mimeType)),
     )
+
+    /** Meminta satu bidang yang belum terbaca dari potongan gambar. */
+    suspend fun extractField(image: ByteArray, mimeType: String, field: String, context: String): JSONObject =
+        authenticated(
+            "POST", "/v1/drafts/extract-field",
+            upload = EvidenceUpload(image, mimeType),
+            fields = mapOf("field" to field, "context" to context),
+        )
 
     suspend fun listIncome(drafts: Boolean, query: String = "", range: DateRange? = null): List<Income> {
         val dates = range?.let { "&from=${encode(it.from)}&to=${encode(it.to)}" }.orEmpty()
@@ -140,11 +161,12 @@ internal class RekapRepository {
         path: String,
         body: JSONObject? = null,
         upload: EvidenceUpload? = null,
+        fields: Map<String, String> = emptyMap(),
     ): JSONObject =
         lock.withLock {
             val current = session ?: throw SessionExpired()
             try {
-                return@withLock api.request(method, path, current.accessToken, body, upload)
+                return@withLock api.request(method, path, current.accessToken, body, upload, fields)
             } catch (error: ApiError) {
                 if (error.status != HttpURLConnection.HTTP_UNAUTHORIZED) throw error
             }
@@ -155,7 +177,7 @@ internal class RekapRepository {
                         .also { session = it }
                 }
             }
-            rejectExpiredSession { api.request(method, path, updated.accessToken, body, upload) }
+            rejectExpiredSession { api.request(method, path, updated.accessToken, body, upload, fields) }
         }
 
     private suspend fun <T> rejectExpiredSession(action: suspend () -> T): T = try {

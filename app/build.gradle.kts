@@ -17,7 +17,6 @@ val debugLocalApiBaseUrl = providers
     }
     .orElse("")
     .map { it.ifBlank { "http://10.0.2.2:8080" } }
-val localOcr = providers.gradleProperty("rekapLocalOcr").map { it.toBooleanStrict() }
 val googleClientId = providers.gradleProperty("rekapGoogleClientId").orElse("")
 
 fun String.asBuildConfigString(): String =
@@ -38,11 +37,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
+            buildConfigField("boolean", "REKAP_LOCAL_OCR", "true")
         }
         release {
             buildConfigField("String", "API_BASE_URL", apiBaseUrl.orElse("").get().asBuildConfigString())
-            buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(false).get().toString())
+            buildConfigField("boolean", "REKAP_LOCAL_OCR", "true")
         }
     }
 
