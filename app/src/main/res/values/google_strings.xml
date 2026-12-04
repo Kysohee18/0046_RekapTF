@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_sign_in">Masuk atau daftar dengan Google</string>
+    <string name="google_sign_in_note">Akun baru dibuat dari nama tampilan Google. Anda dapat mengubah nama usaha setelah masuk.</string>
+    <string name="account_continue_title">Masuk atau buat akun</string>
+    <string name="account_continue_note">Gunakan akun Google untuk masuk atau membuat akun RekapTF.</string>
+    <string name="google_cancelled">Masuk dengan Google dibatalkan.</string>
+    <string name="google_unavailable">Layanan masuk Google tidak tersedia di perangkat ini. Coba lagi nanti.</string>
+    <string name="google_failed">Masuk dengan Google gagal. Coba lagi.</string>
+    <string name="google_not_configured">Masuk Google belum dikonfigurasi untuk aplikasi ini. Coba lagi nanti atau hubungi pengelola aplikasi.</string>
+    <string name="google_link_action">Tautkan Google</string>
+    <string name="google_link_title">Tautkan akun Google</string>
+    <string name="google_link_body">Masuk dengan kata sandi akun RekapTF dulu untuk membuktikan akses sebelum Google ditautkan.</string>
+    <string name="google_link_email_mismatch">Email Google berbeda dengan email akun RekapTF.</string>
+    <string name="google_credential_unreadable">Kredensial Google tidak dapat dibaca. Coba lagi.</string>
+    <string name="google_link_password">Kata sandi RekapTF</string>
+    <string name="google_link_confirm">Tautkan akun ini</string>
+    <string name="google_link_cancel">Batalkan penautan</string>
+    <string name="google_link_pending">Akun Google %1$s belum tertaut. Masukkan kata sandi RekapTF untuk membuktikan akses.</string>
+    <string name="google_link_wrong_password">Kata sandi RekapTF salah. Perbaiki kata sandi lalu coba tautkan lagi.</string>
+    <string name="google_link_token_expired">Sesi Google sudah kedaluwarsa. Pilih akun Google lagi.</string>
+    <string name="google_link_input_invalid">Email atau kata sandi terlalu panjang. Perbaiki isian lalu coba tautkan lagi.</string>
+    <string name="google_already_linked">Akun RekapTF ini sudah tertaut ke identitas Google lain. Pilih akun Google yang sesuai.</string>
+</resources>

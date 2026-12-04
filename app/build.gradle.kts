@@ -18,6 +18,7 @@ val debugLocalApiBaseUrl = providers
     .orElse("")
     .map { it.ifBlank { "http://10.0.2.2:8080" } }
 val localOcr = providers.gradleProperty("rekapLocalOcr").map { it.toBooleanStrict() }
+val googleClientId = providers.gradleProperty("rekapGoogleClientId").orElse("")
 
 fun String.asBuildConfigString(): String =
     "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "\\r").replace("\n", "\\n") + "\""
@@ -32,6 +33,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", googleClientId.get().asBuildConfigString())
     }
 
     buildTypes {
@@ -76,4 +78,9 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.compose)
     implementation(libs.mlkit.text)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services.auth)
+    implementation(libs.googleid)
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
 }

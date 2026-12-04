@@ -25,13 +25,23 @@ internal class RekapRepository {
     private val lock = Mutex()
     private var session: Session? = null
 
-    suspend fun signIn(email: String, password: String, businessName: String?): String = lock.withLock {
-        val body = JSONObject().put("email", email.trim()).put("password", password)
-        val action = if (businessName == null) "login" else "register"
-        businessName?.let { body.put("businessName", it.trim()) }
-        val signedIn = Session(api.request("POST", "/v1/auth/$action", body = body))
+    /** Masuk atau membuat akun dengan ID token Google yang diverifikasi backend. */
+    suspend fun signInWithGoogle(idToken: String): String = lock.withLock {
+        val body = JSONObject().put("idToken", idToken)
+        val signedIn = Session(api.request("POST", "/v1/auth/google", body = body))
         session = signedIn
         signedIn.businessName
+    }
+
+    /** Menautkan Google ke akun lama setelah kata sandi akun lama diverifikasi server. */
+    suspend fun linkGoogle(idToken: String, email: String, password: String): String = lock.withLock {
+        val body = JSONObject()
+            .put("idToken", idToken)
+            .put("email", email.trim())
+            .put("password", password)
+        val linked = Session(api.request("POST", "/v1/auth/google/link", body = body))
+        session = linked
+        linked.businessName
     }
 
     suspend fun signOut() {

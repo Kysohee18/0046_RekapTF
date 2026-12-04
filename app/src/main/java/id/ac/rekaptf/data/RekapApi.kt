@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.util.UUID
 
-internal class ApiError(val status: Int, val detail: String?) : IOException()
+internal class ApiError(val status: Int, val detail: String?, val code: String? = null) : IOException()
 internal class InvalidEndpoint : IOException()
 internal data class EvidenceUpload(val bytes: ByteArray, val mimeType: String)
 
@@ -43,14 +43,14 @@ internal class RekapApi {
 
             val status = connection.responseCode
             if (status !in 200..299) {
-                val message = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                val failure = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
                     val text = CharArray(4096)
                     val count = reader.read(text, 0, text.size)
-                    if (count < 0) null else runCatching {
-                        JSONObject(String(text, 0, count)).optString("message").trim().take(400)
-                    }.getOrNull()?.takeIf(String::isNotEmpty)
+                    if (count < 0) null else runCatching { JSONObject(String(text, 0, count)) }.getOrNull()
                 }
-                throw ApiError(status, message)
+                val code = failure?.optString("code")?.trim()?.takeIf(String::isNotEmpty)
+                val message = failure?.optString("message")?.trim()?.take(400)?.takeIf(String::isNotEmpty)
+                throw ApiError(status, message, code)
             }
             if (status == HttpURLConnection.HTTP_NO_CONTENT) {
                 JSONObject()
@@ -93,4 +93,14 @@ internal class RekapApi {
     private companion object {
         val LocalHosts = setOf("10.0.2.2", "127.0.0.1")
     }
+}
+
+/** Kode error backend yang dipakai untuk memandu alur penautan akun Google. */
+internal object ApiCode {
+    const val GoogleTokenInvalid = "google_token_invalid"
+    const val GoogleInputInvalid = "google_input_invalid"
+    const val GoogleEmailTaken = "email_registered"
+    const val CredentialsInvalid = "credentials_invalid"
+    const val GoogleEmailMismatch = "google_email_mismatch"
+    const val GoogleAlreadyLinked = "google_already_linked"
 }
