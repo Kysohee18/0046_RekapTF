@@ -359,7 +359,7 @@ internal fun StepRow(index: Int, title: String, active: Boolean, done: Boolean) 
         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
     ) {
         Surface(
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(RekapSize.IconLarge),
             shape = RekapShape.Square,
             color = when {
                 done -> RekapColor.Ink
