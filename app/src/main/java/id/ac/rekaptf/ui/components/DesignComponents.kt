@@ -342,7 +342,7 @@ internal fun <T> ChipSelector(
 internal fun MetaRow(label: String, value: String) {
     if (value.isBlank()) return
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(vertical = RekapSpacing.Meta),
         verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
