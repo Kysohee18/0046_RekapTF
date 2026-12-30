@@ -275,7 +275,6 @@ internal fun EvidenceRoute(
                     SecondaryAction(onClick = pickImage, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.design_evidence_reselect))
                     }
-                    SectionHeader(stringResource(R.string.evidence_local_note))
                     InfoPanel(
                         title = stringResource(
                             if (local) R.string.design_evidence_local_title else R.string.design_evidence_cloud_title,
