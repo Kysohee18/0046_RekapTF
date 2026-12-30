@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 
