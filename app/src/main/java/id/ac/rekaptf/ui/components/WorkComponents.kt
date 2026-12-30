@@ -73,7 +73,7 @@ internal fun <T> ChoiceField(
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.FieldGap)) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Box(Modifier.fillMaxWidth()) {
             SecondaryAction(
