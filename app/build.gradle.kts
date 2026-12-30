@@ -17,6 +17,7 @@ val debugLocalApiBaseUrl = providers
     }
     .orElse("")
     .map { it.ifBlank { "http://10.0.2.2:8080" } }
+val localOcr = providers.gradleProperty("rekapLocalOcr").map { it.toBooleanStrict() }
 val googleClientId = providers.gradleProperty("rekapGoogleClientId").orElse("")
 
 fun String.asBuildConfigString(): String =
