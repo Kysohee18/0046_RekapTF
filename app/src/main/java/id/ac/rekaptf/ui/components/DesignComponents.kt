@@ -156,7 +156,7 @@ internal fun StatusBadge(text: String, tone: BadgeTone = BadgeTone.Info) {
     }
 }
 
-/** Kartu gelap dengan angka utama, dipakai Beranda dan Rekap. */
+/** Kartu dengan angka utama, dipakai Beranda dan Rekap. */
 @Composable
 internal fun HeroSummary(
     caption: String,
