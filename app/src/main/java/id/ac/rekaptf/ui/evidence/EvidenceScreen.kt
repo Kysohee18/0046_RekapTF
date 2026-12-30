@@ -251,7 +251,7 @@ internal fun EvidenceRoute(
                                 Image(
                                     bitmap = previewImage,
                                     contentDescription = stringResource(R.string.work_image_preview),
-                                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(max = RekapSize.PreviewMaxHeight),
                                     contentScale = ContentScale.Fit,
                                 )
                                 Row(
