@@ -12,7 +12,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import id.ac.rekaptf.BuildConfig
 import id.ac.rekaptf.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
