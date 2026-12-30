@@ -59,9 +59,50 @@ internal class WorkViewModel(private val onExpired: () -> Unit) : ViewModel() {
                 throw error
             } catch (error: SessionExpired) {
                 onExpired()
+                return@launch
             } catch (error: Exception) {
-                mutable.value = WorkState(error = error.toMessage(fallback))
+                if (id == loadId) mutable.value = WorkState(error = error.toMessage(fallback))
+                return@launch
             }
+            // Permintaan yang sudah digantikan tidak boleh menimpa hasil terbaru.
+            if (id == loadId) mutable.value = WorkState(value = value, tag = tag)
+        }
+    }
+
+    /**
+     * Menyegarkan hasil tanpa mengosongkan nilai lama. Nilai lama tetap tampil selama
+     * pemuatan berjalan dan tetap ada bila penyegaran gagal, sehingga layar tidak
+     * menampilkan hasil kosong sebagai pengganti kegagalan.
+     */
+    fun <T : Any> refresh(
+        @StringRes fallback: Int,
+        tag: Any? = null,
+        background: Boolean = false,
+        task: suspend () -> T,
+    ) {
+        if (mutable.value.busy) return
+        val previous = mutable.value
+        val id = ++loadId
+        loading?.cancel()
+        if (!background) mutable.value = previous.copy(loading = true, error = null)
+        loading = viewModelScope.launch {
+            val value = try {
+                task()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: SessionExpired) {
+                onExpired()
+                return@launch
+            } catch (error: Exception) {
+                if (id == loadId) {
+                    // Nilai lama tetap tampil, tetapi tanpa identitas: hasil ini belum lulus untuk permintaan aktif.
+                    val message = error.toMessage(fallback)
+                    mutable.value = if (background) WorkState(error = message)
+                    else previous.copy(loading = false, error = message, tag = null)
+                }
+                return@launch
+            }
+            if (id == loadId) mutable.value = WorkState(value = value, tag = tag)
         }
     }
 
