@@ -480,31 +480,43 @@ private fun IncomeForm(
             body = stringResource(if (converted) R.string.work_converted_notice else R.string.draft_review_hint),
         )
     }
-    SectionHeader(stringResource(R.string.form_section_amount))
-    LabeledInput(
-        value = amount,
-        onValueChange = { amount = it.filter(Char::isDigit); error = null },
-        label = stringResource(R.string.work_amount),
-        modifier = Modifier.fillMaxWidth(),
+    val review = drafts && !converted
+    val needsAmount = review && validAmount(amount, allowMissing = false) == null
+    val needsDate = review && parseDate(date) == null
+    IncomeAmountField(
+        amount = amount,
         enabled = enabled,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        invalid = needsAmount || error == R.string.work_invalid_amount,
+        onChange = {
+            val digits = rupiahDigits(it)
+            amount = digits ?: it.take(49)
+            error = if (digits == null) R.string.work_invalid_amount else null
+        },
     )
-    LabeledInput(
-        value = date,
-        onValueChange = { date = it.take(10); error = null },
+    if (needsAmount) {
+        Text(stringResource(if (amount.isEmpty()) R.string.draft_missing_amount else R.string.work_invalid_amount),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    DatePickerField(
         label = stringResource(R.string.work_paid_on),
-        modifier = Modifier.fillMaxWidth(),
+        value = date,
         enabled = enabled,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-    )
+        allowClear = drafts,
+    ) { date = it; error = null }
+    if (needsDate) {
+        Text(stringResource(R.string.draft_missing_date),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
     SectionHeader(stringResource(R.string.form_section_links))
-    LinkedChoice(R.string.work_payer, payer, data.payers, enabled) { payer = it }
+    WalletChoice(choices, wallet, enabled, false) { wallet = it; error = null }
     LinkedChoice(R.string.work_category, category, data.categories, enabled) { category = it }
+    LinkedChoice(R.string.work_payer, payer, data.payers, enabled) { payer = it }
     LabeledInput(
         value = payerName,
-        onValueChange = { payerName = it },
+        onValueChange = { payerName = it; error = null },
+        supportingText = if (review && payerName.isBlank() && payer.isEmpty()) {
+            { Text(stringResource(R.string.draft_optional_payer)) }
+        } else null,
         label = stringResource(R.string.work_payer_name),
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
