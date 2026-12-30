@@ -35,6 +35,14 @@ import id.ac.rekaptf.ui.components.theme.RekapSpacing
 internal fun workModel(onExpired: () -> Unit): WorkViewModel =
     viewModel(factory = viewModelFactory { initializer { WorkViewModel(onExpired) } })
 
+// Use the entry's last state immediately. Resume revalidates it without resetting the list.
+@Composable
+internal fun WorkViewModel.tabContentOnResume(load: () -> Unit): WorkState {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
+    val content by state.collectAsStateWithLifecycle()
+    return content
+}
+
 @Composable
 internal fun WorkOutcomeEffect(model: WorkViewModel, handle: (WorkOutcome) -> Unit) {
     val outcome by model.outcome.collectAsStateWithLifecycle()
