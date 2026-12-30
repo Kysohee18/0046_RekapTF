@@ -175,3 +175,282 @@ internal fun AccountScreen(
         }
     }
 }
+
+@Composable
+private fun MasukHero() {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.auth_region),
+            Modifier.background(RekapColor.InfoSurface, CircleShape)
+                .padding(horizontal = RekapSpacing.Tight, vertical = RekapSpacing.Meta),
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+    Column(
+        Modifier.fillMaxWidth().background(RekapColor.Accent, RekapShape.Hero).padding(RekapSpacing.Section),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+    ) {
+        Text(
+            stringResource(R.string.auth_hero_headline),
+            style = MaterialTheme.typography.displaySmall,
+            color = RekapColor.OnPop,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            Modifier.fillMaxWidth().background(RekapColor.Surface, RekapShape.Panel).padding(RekapSpacing.Card),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+        ) {
+            Text(stringResource(R.string.auth_preview), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                color = RekapColor.Ink)
+            val mint = RekapColor.Success
+            val thickness = RekapSize.StrokeGlyphRegular
+            Canvas(Modifier.weight(0.7f).height(RekapSize.IconHero)) {
+                val line = Path().apply {
+                    moveTo(0f, size.height * 0.85f)
+                    lineTo(size.width * 0.24f, size.height * 0.48f)
+                    lineTo(size.width * 0.42f, size.height * 0.65f)
+                    lineTo(size.width * 0.7f, size.height * 0.23f)
+                    lineTo(size.width * 0.83f, size.height * 0.36f)
+                    lineTo(size.width, size.height * 0.08f)
+                }
+                drawPath(line, mint, style = Stroke(thickness.toPx(), cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MasukBenefits() {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
+        BenefitTile(stringResource(R.string.auth_scan_title), RekapColor.Sky, true, Modifier.weight(1f).fillMaxHeight())
+        BenefitTile(stringResource(R.string.auth_report_title), RekapColor.Pink, false, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+@Composable
+private fun BenefitTile(title: String, tint: Color, receipt: Boolean, modifier: Modifier) {
+    Column(
+        modifier.background(RekapColor.Surface, RekapShape.TransactionCard).padding(RekapSpacing.Card),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+    ) {
+        val ink = RekapColor.OnPop
+        Canvas(Modifier.size(RekapSize.IconBadge).background(tint, CircleShape).padding(RekapSpacing.BadgeHorizontal)) {
+            val stroke = size.width / 11f
+            if (receipt) {
+                val path = Path().apply {
+                    moveTo(size.width * 0.12f, size.height * 0.92f)
+                    lineTo(size.width * 0.12f, size.height * 0.08f)
+                    lineTo(size.width * 0.88f, size.height * 0.08f)
+                    lineTo(size.width * 0.88f, size.height * 0.92f)
+                    lineTo(size.width * 0.5f, size.height * 0.76f)
+                    close()
+                }
+                drawPath(path, ink, style = Stroke(stroke))
+                for (y in listOf(0.32f, 0.53f)) {
+                    drawLine(ink, Offset(size.width * 0.3f, size.height * y), Offset(size.width * 0.7f, size.height * y), stroke)
+                }
+            } else {
+                listOf(0.57f, 0.14f, 0.35f).forEachIndexed { index, start ->
+                    val x = size.width * (0.2f + index * 0.3f)
+                    drawLine(ink, Offset(x, size.height * start), Offset(x, size.height * 0.88f), stroke * 1.7f, StrokeCap.Round)
+                }
+            }
+        }
+        Text(title, style = MaterialTheme.typography.titleMedium, color = RekapColor.Ink)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MasukLoadingState() {
+    Column(Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RekapShape.Panel,
+            color = RekapColor.InfoSurface,
+            contentColor = RekapColor.Ink,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(RekapSpacing.Section),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+            ) {
+                Box(
+                    Modifier.size(RekapSize.LoadingContainer).background(RekapColor.Background, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator(color = RekapColor.Accent)
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+                ) {
+                    Text(
+                        stringResource(R.string.auth_loading_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.auth_loading_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RekapColor.MutedText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** State sesi berakhir, bukan route baru; CTA tetap satu aksi Google. */
+@Composable
+private fun MasukSessionExpiredState(enabled: Boolean, onSignIn: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RekapShape.Panel,
+            color = RekapColor.InfoSurface,
+            contentColor = RekapColor.Ink,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(RekapSpacing.Section),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+            ) {
+                Spacer(
+                    Modifier.size(RekapSize.Touch, RekapSpacing.Micro)
+                        .background(RekapColor.Accent, CircleShape),
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+                ) {
+                    Text(
+                        stringResource(R.string.auth_session_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.auth_session_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RekapColor.MutedText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                GoogleSignInAction(
+                    enabled = enabled,
+                    onSignIn = onSignIn,
+                    modifier = Modifier.fillMaxWidth(),
+                    showAccountNote = false,
+                )
+            }
+        }
+    }
+}
+
+/** Panel error inline; CTA Google yang sama menjadi jalur coba lagi. */
+@Composable
+private fun MasukErrorPanel(message: Message) {
+    // Peringatan keluar akun bukan kegagalan masuk; jangan beri judul yang menyesatkan.
+    val title = if (message.text == R.string.logout_revoke_unverified) {
+        null
+    } else {
+        stringResource(R.string.auth_error_title)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RekapShape.Panel,
+        color = RekapColor.DangerSurface,
+        border = BorderStroke(RekapSize.StrokeHairline, RekapColor.DangerBorder),
+        contentColor = RekapColor.Danger,
+    ) {
+        Column(
+            Modifier.padding(RekapSpacing.Card),
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap),
+        ) {
+            title?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = RekapColor.Danger,
+                )
+            }
+            ErrorText(message)
+        }
+    }
+}
+
+/** Form penautan akun lama; alur dan guard-nya tidak berubah. */
+@Composable
+private fun MasukLinkPanel(
+    email: String,
+    linkPassword: String,
+    onLinkPasswordChange: (String) -> Unit,
+    showPassword: Boolean,
+    onTogglePassword: () -> Unit,
+    busy: Boolean,
+    error: Message?,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val passwordAction = stringResource(
+        if (showPassword) R.string.hide_password_label else R.string.show_password_label,
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RekapShape.Panel,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Outline),
+    ) {
+        Column(
+            Modifier.padding(RekapSpacing.Section),
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+        ) {
+            Text(
+                stringResource(R.string.google_link_title),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            if (busy) Progress()
+            error?.let { ErrorText(it) }
+            Text(
+                stringResource(R.string.google_link_pending, email),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LabeledInput(
+                value = linkPassword,
+                onValueChange = onLinkPasswordChange,
+                label = stringResource(R.string.google_link_password),
+                enabled = !busy,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { if (!busy) onConfirm() }),
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    TextButton(
+                        onClick = onTogglePassword,
+                        enabled = !busy,
+                        modifier = Modifier.semantics { contentDescription = passwordAction },
+                    ) {
+                        Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
+                    }
+                },
+            )
+            PrimaryAction(
+                onClick = onConfirm,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+            ) {
+                Text(stringResource(R.string.google_link_confirm))
+            }
+            TextButton(onClick = onCancel, enabled = !busy) {
+                Text(stringResource(R.string.google_link_cancel))
+            }
+        }
+    }
+}
