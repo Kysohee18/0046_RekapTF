@@ -410,12 +410,40 @@ private fun RecapPage(content: LazyListScope.() -> Unit) {
     }
 }
 
-private fun LazyListScope.recapSummary(recap: Recap, onOpenIncome: ((String) -> Unit)? = null) {
-    item(key = "summary") {
+@Composable
+private fun DailyIncomeBars(days: List<DailyTotal>) {
+    if (days.size < 2) return
+    Surface(Modifier.fillMaxWidth(), shape = RekapShape.BentoLarge,
+        color = RekapColor.Success, contentColor = RekapColor.OnPop) {
+        Column(Modifier.padding(RekapSpacing.Card), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
+            Text(stringResource(R.string.recap_highest_days), style = MaterialTheme.typography.titleMedium)
+            days.forEach { (date, amount) ->
+                Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(displayDate(date), style = MaterialTheme.typography.bodyMedium)
+                        Text(remember(amount) { money(amount) }, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                    }
+                    Box(Modifier.fillMaxWidth().height(RekapSpacing.Small)
+                        .background(RekapColor.OnPop.copy(alpha = 0.12f), RekapShape.Badge)) {
+                        Box(Modifier.fillMaxWidth(amount.toFloat() / days.first().amount)
+                            .height(RekapSpacing.Small).background(RekapColor.OnPop, RekapShape.Badge))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.recapSummary(
+    recap: Recap,
+    onOpenIncome: ((String) -> Unit)? = null,
+    days: List<DailyTotal> = emptyList(),
+) {
+    item(key = "summary", contentType = "summary") {
         Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
             HeroSummary(
                 caption = stringResource(R.string.work_total),
-                amount = money(recap.total),
+                amount = remember(recap.total) { money(recap.total) },
                 supporting = stringResource(R.string.work_count, recap.count),
                 footnote = stringResource(
                     R.string.work_range,
