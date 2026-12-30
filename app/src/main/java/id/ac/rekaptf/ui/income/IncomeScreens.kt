@@ -604,7 +604,7 @@ private fun IncomeForm(
             }
         } else {
             PrimaryAction(onClick = save, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save), Modifier.weight(1f))
+                Text(stringResource(if (creatingManual) R.string.manual_income_save else R.string.save), Modifier.weight(1f))
                 ForwardGlyph()
             }
         }
