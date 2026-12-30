@@ -24,93 +24,85 @@ internal class EvidenceError(@StringRes val text: Int) : IOException()
 
 internal class EvidenceReader(context: Context) {
     private val resolver = context.applicationContext.contentResolver
+    private val lowMemory = context.getSystemService(android.app.ActivityManager::class.java).let {
+        it.isLowRamDevice || it.memoryClass <= 192
+    }
 
     suspend fun preview(uri: Uri): Bitmap = withContext(Dispatchers.IO) {
-        decode(uri, maxSide = 1400, maxPixels = 1_500_000L)
+        decode(uri, maxSide = 1200, maxPixels = if (lowMemory) 650_000L else 1_200_000L)
     }
 
     suspend fun extract(uri: Uri, repository: RekapRepository): Income {
-        var rawText = ""
-        val recognised = try {
-            withContext(Dispatchers.IO) {
-                val bounds = imageBounds(uri)
-                val sample = sampleSize(bounds, maxSide = 4096, maxPixels = 2_500_000L)
-                val detailedSample = sampleSize(bounds, maxSide = 8192, maxPixels = 5_000_000L)
-                var firstPass: LocalText? = null
-                try {
-                    firstPass = extractText(uri, sample)
-                    rawText = firstPass.raw
-                } catch (error: EvidenceTextError) {
-                    if (sample == detailedSample) throw error
+        val recognised = withContext(Dispatchers.IO) {
+            val bounds = imageBounds(uri)
+            val sample = sampleSize(bounds, 3072, if (lowMemory) 1_400_000L else 2_500_000L)
+            val first = scan(uri, sample)
+            val detail = if (lowMemory) sample else sampleSize(bounds, 4096, 3_500_000L)
+            if (first?.fields?.complete == true || sample == detail) first else {
+                val second = try {
+                    scan(uri, detail)
+                } catch (error: EvidenceError) {
+                    if (first == null || error.text == R.string.evidence_unsupported_error) throw error
+                    first
                 }
-                if (firstPass != null && (sample == detailedSample || keyFieldCount(firstPass.relevant) == 2)) {
-                    firstPass
-                } else {
-                    try {
-                        val detailed = extractText(uri, detailedSample)
-                        rawText = detailed.raw
-                        if (firstPass == null || keyFieldCount(detailed.relevant) > keyFieldCount(firstPass.relevant)) detailed else firstPass
-                    } catch (error: EvidenceTextError) {
-                        firstPass ?: throw error
-                    } catch (error: EvidenceError) {
-                        firstPass ?: throw error
-                    }
-                }
+                if (second == null || (first?.fields?.hasPrimaryField == true && !second.fields.complete)) first else second
             }
-        } catch (error: EvidenceTextError) {
-            rawText = error.raw ?: rawText
-            val kind = if (error.unsupported) null else classifySupportedEvidence(rawText)
-            when {
-                kind == null -> throw EvidenceError(
-                    if (error.unsupported) R.string.evidence_unsupported_error else R.string.evidence_ocr_error,
-                )
-                hasMappedEvidenceFields(rawText) -> LocalText(rawText, canonicalMappedEvidenceText(rawText), kind)
-                else -> {
-                    val image = withContext(Dispatchers.IO) { originalImage(uri) }
-                    return repository.extractEvidence(image.bytes, image.mimeType)
-                }
-            }
+        } ?: throw EvidenceError(R.string.evidence_no_text)
+
+        val fields = recognised.fields
+        if (fields.complete) return repository.extractStructured(fields)
+        if (!fields.hasPrimaryField && !hasMappedEvidenceFields(recognised.text.text) &&
+            fields.reference.isBlank() && fields.payerName.isBlank()
+        ) {
+            return extractImage(uri, repository)
         }
-        var fields = parseEvidenceFields(recognised.relevant)
-        if (!fields.complete) {
-            fields = try {
-                withContext(Dispatchers.IO) { fillMissingFields(uri, fields, repository, recognised.kind) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: SessionExpired) {
-                throw error
-            } catch (_: Exception) {
-                fields
-            }
+        val resolved = withContext(Dispatchers.IO) {
+            fillMissingFields(uri, fields, repository, recognised.kind, recognised.text, recognised.sample)
         }
-        if (fields.complete || fields.hasPrimaryField) return repository.extractStructured(fields)
+        if (resolved.hasPrimaryField) return repository.extractStructured(resolved)
         throw EvidenceError(R.string.evidence_ocr_error)
     }
 
-    private fun keyFieldCount(text: String): Int = text.lineSequence().count {
-        it.startsWith("Nominal: ") || it.startsWith("Total Bayar: ") || it.startsWith("Tanggal: ")
-    }
-
-    private suspend fun extractText(uri: Uri, sample: Int): LocalText {
-        val raw = recognize(decode(uri, sample)).text
-        val relevant = try {
-            withContext(Dispatchers.Default) {
-                relevantEvidenceText(raw) { markers ->
-                    if (BuildConfig.DEBUG) Log.d(EvidenceTag, "penanda bukti " + markers.describe())
-                }
+    // Called after explicit approval on empty OCR, or for supported evidence with no field map.
+    suspend fun extractImage(uri: Uri, repository: RekapRepository): Income {
+        val upload = withContext(Dispatchers.IO) {
+            val bounds = imageBounds(uri)
+            if (bounds.outMimeType !in setOf("image/jpeg", "image/png")) throw EvidenceError(R.string.evidence_format_error)
+            val sample = sampleSize(bounds, 1920, if (lowMemory) 1_200_000L else 2_000_000L)
+            val bitmap = decode(uri, sample)
+            try {
+                if (minOf(bitmap.width, bitmap.height) < 15) throw EvidenceError(R.string.evidence_size_error)
+                val output = ByteArrayOutputStream()
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) throw EvidenceError(R.string.evidence_read_error)
+                if (output.size() > 4 * 1024 * 1024) throw EvidenceError(R.string.evidence_size_error)
+                EvidenceUpload(output.toByteArray(), "image/jpeg")
+            } finally {
+                bitmap.recycle()
             }
-        } catch (error: EvidenceTextError) {
-            throw EvidenceTextError(error.unsupported, raw)
         }
-        val kind = classifySupportedEvidence(raw) ?: throw EvidenceTextError(unsupported = false, raw = raw)
-        return LocalText(raw, relevant, kind)
+        return repository.extractEvidence(upload.bytes, upload.mimeType)
     }
 
     private data class LocalText(
-        val raw: String,
-        val relevant: String,
+        val text: Text,
+        val sample: Int,
+        val fields: EvidenceFields,
         val kind: SupportedEvidenceKind,
     )
+
+    private suspend fun scan(uri: Uri, sample: Int): LocalText? {
+        val result = recognize(decode(uri, sample))
+        val raw = result.text.take(32_768)
+        if (needsEvidenceChoice(raw)) return null
+        val relevant = try {
+            relevantEvidenceText(raw)
+        } catch (error: EvidenceTextError) {
+            if (error.unsupported) throw EvidenceError(R.string.evidence_unsupported_error)
+            ""
+        }
+        val kind = classifySupportedEvidence(raw) ?: throw EvidenceError(R.string.evidence_unsupported_error)
+        return LocalText(result, sample, parseEvidenceFields(relevant), kind)
+    }
 
     private suspend fun fillMissingFields(
         uri: Uri,
