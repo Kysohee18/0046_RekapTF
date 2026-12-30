@@ -217,6 +217,7 @@ private data class IncomeEditorData(
     val income: Income,
     val categories: List<DirectoryEntry>,
     val payers: List<DirectoryEntry>,
+    val wallets: List<Wallet>,
 )
 
 @Composable
