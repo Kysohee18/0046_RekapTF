@@ -94,10 +94,10 @@ internal suspend fun loadHome(
 
 @Composable
 internal fun HomeScreen(
+    onWallets: () -> Unit,
     business: String,
     summary: WorkState,
     onRetrySummary: () -> Unit,
-    onEvidence: () -> Unit,
     onDrafts: () -> Unit,
     onRecap: () -> Unit,
     onTransactions: () -> Unit,
