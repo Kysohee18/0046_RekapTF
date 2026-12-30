@@ -276,12 +276,12 @@ internal fun CompositionTile(label: String, amount: String, sharePercent: Int, m
     }
 }
 
-/** Keadaan kosong yang selalu memberi satu tindakan lanjutan. */
+/** Keadaan kosong dengan tindakan lanjutan opsional. */
 @Composable
 internal fun EmptyState(title: String, body: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = RekapSpacing.Section),
-        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+        Modifier.fillMaxWidth().background(RekapColor.Surface, RekapShape.BentoLarge).padding(RekapSpacing.Section),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         body?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
