@@ -550,9 +550,12 @@ internal fun SavedRecapListRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                horizontal = RekapSpacing.SheetHorizontal,
+                vertical = RekapSpacing.SheetVertical,
+            ),
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
