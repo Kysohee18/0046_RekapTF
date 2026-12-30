@@ -269,9 +269,8 @@ internal fun EvidenceRoute(
                                 }
                             }
                         }
-                    } else {
+                    } else if (state.loading) {
                         Text(stringResource(R.string.design_evidence_loading))
-                        WorkFeedback(state)
                     }
                     SecondaryAction(onClick = pickImage, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.design_evidence_reselect))
