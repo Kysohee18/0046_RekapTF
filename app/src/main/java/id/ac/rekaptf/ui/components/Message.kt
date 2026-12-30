@@ -9,10 +9,10 @@ import id.ac.rekaptf.data.SnapshotError
 import java.io.IOException
 import org.json.JSONException
 
-internal data class Message(@StringRes val text: Int, val detail: String? = null)
+internal data class Message(@StringRes val text: Int, val detail: String? = null, val httpStatus: Int? = null)
 
 internal fun Exception.toMessage(@StringRes fallback: Int): Message = when (this) {
-    is ApiError -> Message(fallback, detail)
+    is ApiError -> Message(fallback, detail, httpStatus = status)
     is InvalidEndpoint -> Message(R.string.error_api_config)
     is EvidenceError -> Message(text)
     is SnapshotError -> Message(text)
