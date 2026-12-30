@@ -286,7 +286,7 @@ internal fun EmptyState(title: String, body: String? = null, actionLabel: String
         Text(title, style = MaterialTheme.typography.titleMedium)
         body?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(actionLabel) }
+            PrimaryAction(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
