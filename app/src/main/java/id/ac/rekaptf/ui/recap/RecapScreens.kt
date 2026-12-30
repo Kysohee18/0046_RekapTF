@@ -632,6 +632,10 @@ internal fun SavedRecapEditorRoute(
 ) {
     val model = workModel(onExpired)
     val state by model.state.collectAsStateWithLifecycle()
+    var dirty by remember { mutableStateOf(false) }
+    var pending by rememberSaveable { mutableStateOf<PendingLeave?>(null) }
+    val requestBack = { if (dirty) pending = PendingLeave.Back else onBack() }
+    val requestOpen: () -> Unit = { if (dirty) pending = PendingLeave.Open else id?.let(onOpenRecap) }
     val load = {
         if (id == null) model.load(R.string.work_error_load) {
             SavedRecap("", "", Period.MONTH, Period.MONTH.range())
