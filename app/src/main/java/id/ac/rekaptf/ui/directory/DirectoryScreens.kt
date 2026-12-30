@@ -232,6 +232,9 @@ private fun DirectoryForm(
     var note by rememberSaveable(entry?.id) { mutableStateOf(entry?.note.orEmpty()) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    val dirty = name != (entry?.name.orEmpty()) || note != (entry?.note.orEmpty())
+    LaunchedEffect(dirty) { onDirty(dirty) }
+    DisposableEffect(Unit) { onDispose { onDirty(false) } }
 
     LabeledInput(
         value = name,
