@@ -239,10 +239,17 @@ internal fun IncomeEditorRoute(
     val leave = { if (editing) editing = false else onBack() }
     val load = {
         model.load(R.string.work_error_load) {
+            val income = try {
+                if (creatingManual) Income(source = "Manual") else repository.getIncome(drafts, id)
+            } catch (error: ApiError) {
+                if (drafts && error.status == 404) return@load UnavailableDraft
+                throw error
+            }
             IncomeEditorData(
-                repository.getIncome(drafts, id),
+                income,
                 repository.list(Directory.Categories),
                 repository.list(Directory.Payers),
+                repository.wallets(),
             )
         }
     }
