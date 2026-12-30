@@ -103,9 +103,9 @@ internal fun DeleteConfirmation(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         title = { Text(stringResource(R.string.work_delete_title)) },
         text = { Text(stringResource(R.string.work_delete_body)) },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.buttonColors(containerColor = RekapColor.Delete, contentColor = RekapColor.OnPop),
             ) {
                 Text(stringResource(R.string.delete))
             }
