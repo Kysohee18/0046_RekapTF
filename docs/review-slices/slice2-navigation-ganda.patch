@@ -1,0 +1,101 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+index ad16a10..744de8f 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+@@ -29,7 +29,14 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+     val repository = account.repository
+     val expired = account::sessionExpired
+     val back: () -> Unit = { nav.popBackStack() }
+-    val openIncome: (String) -> Unit = { nav.navigate(itemPath(TransactionsPath, it)) { launchSingleTop = true } }
++    val openIncome: (String) -> Unit = { id ->
++        // Ketukan ganda tidak boleh menumpuk dua tujuan detail yang sama.
++        // currentDestination.route menyimpan pola "transactions/{id}", bukan ID konkret;
++        // bandingkan pola + nilai argumen entri aktif.
++        if (!nav.isShowing("$TransactionsPath/{$IdArg}", id)) {
++            nav.navigate(itemPath(TransactionsPath, id)) { launchSingleTop = true }
++        }
++    }
+     val openSaved: () -> Unit = {
+         if (nav.currentDestination?.route != SavedRecapResult || !nav.popBackStack(SavedPath, inclusive = false)) {
+             nav.navigate(SavedPath) { launchSingleTop = true }
+@@ -58,32 +65,44 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+                 }
+             },
+             onBatchDrafts = { if (nav.currentBackStackEntry == entry) showDrafts() },
++            onOpenDraft = { id ->
++                // Buka draf di atas hasil per gambar; kembali tetap ke hasil batch.
++                // Hanya entri asal yang masih aktif boleh memicu; pola rute + argumen ID dibandingkan.
++                if (nav.currentBackStackEntry == entry && !nav.isShowing("$DraftsPath/{$IdArg}", id)) {
++                    nav.navigate(itemPath(DraftsPath, id)) { launchSingleTop = true }
++                }
++            },
+         )
+     }
+     for (path in listOf(DraftsPath, TransactionsPath)) {
+         val drafts = path == DraftsPath
+-        composable(path) {
++        composable(path) { entry ->
+             IncomeListRoute(
+                 repository, drafts, expired, back,
+-                onOpen = { id -> nav.navigate(itemPath(path, id)) { launchSingleTop = true } },
+-                onAddEvidence = if (drafts) ({ nav.navigate(EvidencePath) { launchSingleTop = true } }) else null,
++                onOpen = { id ->
++                    // Entri asal masih aktif + pola "path/{id}" + ID konkret; ketukan ganda diabaikan.
++                    if (nav.currentBackStackEntry == entry && !nav.isShowing("$path/{$IdArg}", id)) {
++                        nav.navigate(itemPath(path, id)) { launchSingleTop = true }
++                    }
++                },
++                onAddEvidence = if (drafts) ({
++                    if (nav.currentBackStackEntry == entry && nav.currentDestination?.route != EvidencePath) {
++                        nav.navigate(EvidencePath) { launchSingleTop = true }
++                    }
++                }) else null,
+                 onAddManual = if (!drafts) ({
+-                    nav.navigate(itemPath(TransactionsPath, NewManualIncome)) { launchSingleTop = true }
++                    // Jalur tambah manual: pola rute + argumen id="manual"; entri asal harus aktif.
++                    if (nav.currentBackStackEntry == entry &&
++                        !nav.isShowing("$TransactionsPath/{$IdArg}", NewManualIncome)
++                    ) {
++                        nav.navigate(itemPath(TransactionsPath, NewManualIncome)) { launchSingleTop = true }
++                    }
+                 }) else null,
+             )
+         }
+         composable("$path/{$IdArg}") { entry ->
+             val id = entry.arguments?.getString(IdArg) ?: return@composable
+             val isManual = !drafts && id == NewManualIncome
+-            val showTransactions: () -> Unit = {
+-                if (nav.currentDestination?.route != TransactionsPath) {
+-                    nav.navigate(TransactionsPath) {
+-                        popUpTo(home) { saveState = true }
+-                        launchSingleTop = true
+-                        restoreState = true
+-                    }
+-                }
+-            }
+             IncomeEditorRoute(
+                 repository = repository,
+                 drafts = drafts,
+@@ -94,7 +113,6 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+                 onDeleted = {
+                     if (nav.currentBackStackEntry == entry) {
+                         nav.popBackStack()
+-                        showTransactions()
+                     }
+                 },
+             ) { transactionId ->
+@@ -147,5 +165,14 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+ 
+ private fun itemPath(collection: String, id: String): String = "$collection/${Uri.encode(id)}"
+ 
++/**
++ * Apakah tujuan [id] sudah terbuka? `currentDestination.route` menyimpan POLA rute
++ * seperti `drafts/{id}` / `transactions/{id}`, bukan ID konkret. Bandingkan pola
++ * rute + nilai argumen [IdArg] dari entri aktif.
++ */
++private fun NavHostController.isShowing(routePattern: String, id: String): Boolean =
++    currentDestination?.route == routePattern &&
++        currentBackStackEntry?.arguments?.getString(IdArg) == id
++
+ /** Rute detail transaksi, dipakai Beranda dan Rekap. */
+ internal fun incomePath(id: String): String = itemPath(TransactionsPath, id)
