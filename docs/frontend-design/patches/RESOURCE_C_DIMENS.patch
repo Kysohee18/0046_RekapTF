@@ -1,0 +1,1630 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+index 2553ddc..5c504b5 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+@@ -362,7 +362,7 @@ private fun RowScope.AddIncomeButton(onClick: () -> Unit) {
+                 contentColor = RekapColor.Ink,
+             ),
+         ) {
+-            PlusGlyph(Modifier.size(20.dp))
++            PlusGlyph(Modifier.size(RekapSize.IconSmall))
+         }
+     }
+ }
+@@ -370,8 +370,8 @@ private fun RowScope.AddIncomeButton(onClick: () -> Unit) {
+ @Composable
+ private fun PlusGlyph(modifier: Modifier = Modifier) {
+     val tint = LocalContentColor.current
++    val stroke = with(LocalDensity.current) { RekapSize.StrokeGlyphRegular.toPx() }
+     Canvas(modifier) {
+-        val stroke = 2.dp.toPx()
+         val inset = size.minDimension * 0.22f
+         drawLine(
+             tint,
+@@ -459,7 +459,7 @@ private fun AddIncomeOption(
+                 )
+             }
+             ChevronGlyph(
+-                modifier = Modifier.size(18.dp),
++                modifier = Modifier.size(RekapSize.IconCompact),
+                 tint = RekapColor.MutedText,
+             )
+         }
+@@ -468,8 +468,8 @@ private fun AddIncomeOption(
+ 
+ @Composable
+ private fun ChevronGlyph(modifier: Modifier = Modifier, tint: Color) {
++    val stroke = with(LocalDensity.current) { RekapSize.StrokeGlyphRegular.toPx() }
+     Canvas(modifier) {
+-        val stroke = 2.dp.toPx()
+         val startX = size.width * 0.38f
+         val midX = size.width * 0.62f
+         val topY = size.height * 0.28f
+@@ -495,12 +495,13 @@ private fun ChevronGlyph(modifier: Modifier = Modifier, tint: Color) {
+ @Composable
+ private fun TabGlyph(tab: RootTab) {
+     val tint = LocalContentColor.current
+-    Canvas(Modifier.size(22.dp)) {
++    val stroke = with(LocalDensity.current) { RekapSize.StrokeGlyphThin.toPx() }
++    Canvas(Modifier.size(RekapSize.IconMedium)) {
+         val scale = size.width / 24f
+         fun line(x1: Int, y1: Int, x2: Int, y2: Int) {
+             drawLine(
+                 tint, Offset(x1 * scale, y1 * scale), Offset(x2 * scale, y2 * scale),
+-                strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round,
++                strokeWidth = stroke, cap = StrokeCap.Round,
+             )
+         }
+         when (tab) {
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/Components.kt b/app/src/main/java/id/ac/rekaptf/ui/components/Components.kt
+index d4b4944..5a63321 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/Components.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/Components.kt
+@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.input.VisualTransformation
+-import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ 
+@@ -75,7 +74,10 @@ internal fun PrimaryAction(
+             containerColor = colors.inverseSurface,
+             contentColor = colors.inverseOnSurface,
+         ),
+-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
++        contentPadding = PaddingValues(
++            horizontal = RekapSpacing.ActionHorizontal,
++            vertical = RekapSpacing.ActionVertical,
++        ),
+         content = content,
+     )
+ }
+@@ -94,8 +96,11 @@ internal fun SecondaryAction(
+         enabled = enabled,
+         shape = MaterialTheme.shapes.small,
+         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+-        border = BorderStroke(1.dp, colors.onSurface.copy(alpha = if (enabled) 1f else 0.24f)),
+-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
++        border = BorderStroke(RekapSize.StrokeHairline, colors.onSurface.copy(alpha = if (enabled) 1f else 0.24f)),
++        contentPadding = PaddingValues(
++            horizontal = RekapSpacing.ActionHorizontal,
++            vertical = RekapSpacing.ActionVertical,
++        ),
+         content = content,
+     )
+ }
+@@ -119,7 +124,7 @@ internal fun LabeledInput(
+     autofillType: ContentType? = null,
+ ) {
+     val colors = MaterialTheme.colorScheme
+-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
++    Column(modifier, verticalArrangement = Arrangement.spacedBy(RekapSpacing.FieldGap)) {
+         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clearAndSetSemantics {})
+         OutlinedTextField(
+             value = value,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt b/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
+index 81fa8f9..c542ee5 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
+@@ -36,13 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.ui.components.theme.RekapColor
+ import id.ac.rekaptf.ui.components.theme.RekapFigures
+ import id.ac.rekaptf.ui.components.theme.RekapShape
+ import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
++import id.ac.rekaptf.ui.components.theme.RekapTextSize
+ 
+ internal enum class BadgeTone { Success, Info, Muted, Danger }
+ 
+@@ -145,7 +145,10 @@ internal fun StatusBadge(text: String, tone: BadgeTone = BadgeTone.Info) {
+         Text(
+             text,
+             style = MaterialTheme.typography.labelSmall,
+-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
++            modifier = Modifier.padding(
++                horizontal = RekapSpacing.BadgeHorizontal,
++                vertical = RekapSpacing.BadgeVertical,
++            ),
+         )
+     }
+ }
+@@ -259,7 +262,7 @@ internal fun CompositionTile(label: String, amount: String, sharePercent: Int, m
+         modifier = modifier,
+         shape = RekapShape.Panel,
+         color = MaterialTheme.colorScheme.surface,
+-        border = BorderStroke(1.dp, RekapColor.Outline),
++        border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Outline),
+     ) {
+         Column(
+             Modifier.padding(RekapSpacing.Card),
+@@ -330,7 +333,7 @@ internal fun <T> ChipSelector(
+ internal fun MetaRow(label: String, value: String) {
+     if (value.isBlank()) return
+     Column(
+-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
++        Modifier.fillMaxWidth().padding(vertical = RekapSpacing.Meta),
+         verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+     ) {
+         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@@ -347,14 +350,14 @@ internal fun StepRow(index: Int, title: String, active: Boolean, done: Boolean)
+         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+     ) {
+         Surface(
+-            modifier = Modifier.size(24.dp),
++            modifier = Modifier.size(RekapSize.IconLarge),
+             shape = RekapShape.Square,
+             color = when {
+                 done -> RekapColor.Ink
+                 active -> RekapColor.Accent
+                 else -> Color.Transparent
+             },
+-            border = BorderStroke(1.dp, RekapColor.Ink.copy(alpha = if (active || done) 1f else 0.35f)),
++            border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Ink.copy(alpha = if (active || done) 1f else 0.35f)),
+             contentColor = if (done) RekapColor.Background else RekapColor.Ink,
+         ) {
+             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+@@ -397,7 +400,7 @@ internal fun Amount(
+     text: String,
+     modifier: Modifier = Modifier,
+     style: TextStyle = MaterialTheme.typography.titleSmall.copy(
+-        fontSize = 16.sp,
++        fontSize = RekapTextSize.Amount,
+         fontWeight = FontWeight.Bold,
+     ),
+     color: Color = RekapColor.Ink,
+@@ -432,7 +435,7 @@ internal fun LedgerRow(
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+                 Text(title, style = MaterialTheme.typography.titleSmall, color = RekapColor.Ink)
+                 meta?.let {
+                     Text(
+@@ -443,7 +446,7 @@ internal fun LedgerRow(
+                     )
+                 }
+             }
+-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
++            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+                 Amount(amount)
+                 status?.let {
+                     Text(it, style = MaterialTheme.typography.labelSmall, color = statusColor, maxLines = 1)
+@@ -478,7 +481,7 @@ internal fun ActionRow(
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+     ) {
+-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+             Text(
+                 label,
+                 style = MaterialTheme.typography.titleSmall,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/WorkComponents.kt b/app/src/main/java/id/ac/rekaptf/ui/components/WorkComponents.kt
+index 548ee61..5b11249 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/WorkComponents.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/WorkComponents.kt
+@@ -20,12 +20,12 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+-import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.lifecycle.viewmodel.compose.viewModel
+ import androidx.lifecycle.viewmodel.initializer
+ import androidx.lifecycle.viewmodel.viewModelFactory
+ import id.ac.rekaptf.R
++import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ 
+ @Composable
+ internal fun workModel(onExpired: () -> Unit): WorkViewModel =
+@@ -61,7 +61,7 @@ internal fun <T> ChoiceField(
+     onSelect: (T) -> Unit,
+ ) {
+     var expanded by remember { mutableStateOf(false) }
+-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
++    Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.FieldGap)) {
+         Text(label, style = MaterialTheme.typography.labelLarge)
+         Box(Modifier.fillMaxWidth()) {
+             SecondaryAction(
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+index 01d5f60..4558722 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+@@ -8,12 +8,14 @@ import androidx.compose.material3.lightColorScheme
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.res.colorResource
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+-import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.TextUnit
+ import id.ac.rekaptf.R
+ 
+ /**
+@@ -22,7 +24,7 @@ import id.ac.rekaptf.R
+  * Sumber: `beranda_default`/`masuk_utama` tailwind.config
+  * (`light-surface #F8F7FC`, `light-primary #24213E`, `light-tertiary #D5FF40`,
+  * `light-secondary #625D75`) dan tabel token §5 penugasan.
+- * Semua layar memakai token di sini, bukan nilai heksadesimal lepas.
++ * Nilai tinggal di `res/values/colors.xml`; layar memakai peran di sini.
+  * Palet ini identitas desain, jadi tema gelap sistem tidak diterapkan.
+  * Font/ikon/dark ditunda (keputusan Lead I2): tipografi fallback sistem.
+  */
+@@ -89,37 +91,176 @@ internal object RekapColor {
+  * Kartu hero Stitch memakai 32dp; token khusus hero ditambahkan pada I4.
+  */
+ internal object RekapShape {
+-    val Square = RoundedCornerShape(4.dp)
+-    val Panel = RoundedCornerShape(12.dp)
+-    val TransactionCard = RoundedCornerShape(16.dp)
+-    val DraftCard = RoundedCornerShape(16.dp)
+-    val Badge = RoundedCornerShape(999.dp)
++    val Square: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_square))
++    val Small: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_small))
++    val Panel: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_panel))
++    val TransactionCard: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_card))
++    val DraftCard: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_card))
++    val Badge: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_pill))
+     /** Kartu hero Masuk Stitch memakai radius 32dp. */
+-    val Hero = RoundedCornerShape(32.dp)
++    val Hero: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_hero))
++    /** Lembar bawah penuh dengan sudut atas 28dp. */
++    val SheetTop: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(
++            topStart = dimensionResource(R.dimen.radius_sheet),
++            topEnd = dimensionResource(R.dimen.radius_sheet),
++        )
++    val Sheet: RoundedCornerShape
++        @Composable @ReadOnlyComposable get() = RoundedCornerShape(dimensionResource(R.dimen.radius_sheet))
+ }
+ 
+ internal object RekapSpacing {
+     /** Margin halaman Stitch: page-margin 16dp. */
+-    val Page = 16.dp
++    val Page: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_page)
+     /** Padding vertikal halaman Stitch: py-space-8. */
+-    val PageVertical = 32.dp
++    val PageVertical: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_page_vertical)
+     /** Jarak antar-bagian: space-6. */
+-    val Section = 24.dp
+-    val Auth = 24.dp
+-    val Card = 16.dp
+-    val Tight = 12.dp
+-    val Small = 8.dp
+-    val Micro = 4.dp
++    val Section: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_section)
++    val Auth: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_auth)
++    val Card: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_card)
++    val Tight: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_tight)
++    val Small: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_small)
++    val Micro: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_micro)
++    val TextGap: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_text_gap)
++    val Meta: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_meta)
++    val FieldGap: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_field_gap)
++    val BadgeHorizontal: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_badge_horizontal)
++    val BadgeVertical: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_badge_vertical)
++    val ActionHorizontal: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_action_horizontal)
++    val ActionVertical: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_action_vertical)
++    val SheetHorizontal: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_sheet_horizontal)
++    val SheetVertical: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.spacing_sheet_vertical)
+ }
+ 
+ internal object RekapSize {
+-    val Touch = 48.dp
+-    val Action = 54.dp
+-    val Input = 50.dp
+-    val TransactionRow = 68.dp
+-    val DraftRow = 72.dp
+-    val ContentWidth = 345.dp
+-    val MaxContentWidth = 600.dp
++    val Touch: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_touch_target)
++    val CompactTouch: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_compact_touch)
++    val Action: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_action_min)
++    val Input: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_input_min)
++    val TransactionRow: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_transaction_row)
++    val DraftRow: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_draft_row)
++    val ContentWidth: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_content_width)
++    val MaxContentWidth: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_content_max_width)
++    val PreviewMaxHeight: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_preview_max_height)
++    val EmptyTextMaxWidth: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_empty_text_max_width)
++    val DraftRowTall: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_draft_row_tall)
++    val Indicator: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_indicator)
++    val ProgressStroke: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_progress_stroke)
++    val StrokeHairline: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.stroke_hairline)
++    val StrokeGlyphRegular: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.stroke_glyph_regular)
++    val StrokeGlyphThin: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.stroke_glyph_thin)
++    val ThumbWidth: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_thumb_width)
++    val ThumbHeight: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.size_thumb_height)
++    val IconMicro: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_micro)
++    val IconCompact: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_compact)
++    val IconSmall: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_small)
++    val IconMedium: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_medium)
++    val IconLarge: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_large)
++    val IconHero: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_hero)
++    val IconBadge: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_badge)
++    val IconEmpty: Dp
++        @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.icon_size_empty)
++}
++
++/** Ukuran huruf/line height dari `dimens.xml`, dikonversi ke sp agar font scale tetap dihormati. */
++internal object RekapTextSize {
++    val Display: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_display)
++    val DisplayLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_display)
++    val Title: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_title)
++    val TitleLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_title)
++    val Section: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_section)
++    val SectionLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_section)
++    val Body: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_body)
++    val BodyLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_body)
++    val BodyCompact: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_body_compact)
++    val BodyCompactLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_body_compact)
++    val Label: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_label)
++    val LabelLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_label)
++    val Caption: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_caption)
++    val CaptionLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_caption)
++    val Micro: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_micro)
++    val MicroLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_micro)
++    val CaptionCompact: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_caption_compact)
++    val CaptionCompactLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_caption_compact)
++    val Amount: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_amount)
++    val AmountLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_amount)
++    val EmptyTitle: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_empty_title)
++    val EmptyTitleLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_empty_title)
++    val Counter: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.text_size_counter)
++    val CounterLine: TextUnit
++        @Composable @ReadOnlyComposable get() = textSize(R.dimen.line_height_counter)
+ }
+ 
+ /**
+@@ -174,50 +315,59 @@ private fun rekapColorScheme() = lightColorScheme(
+     onErrorContainer = RekapColor.OnErrorContainer,
+ )
+ 
+-private val RekapShapes = Shapes(
+-    extraSmall = RoundedCornerShape(4.dp),
+-    small = RoundedCornerShape(8.dp),
+-    medium = RoundedCornerShape(12.dp),
+-    large = RoundedCornerShape(16.dp),
+-    extraLarge = RoundedCornerShape(28.dp),
++@Composable
++private fun rekapShapes() = Shapes(
++    extraSmall = RekapShape.Square,
++    small = RekapShape.Small,
++    medium = RekapShape.Panel,
++    large = RekapShape.TransactionCard,
++    extraLarge = RekapShape.Sheet,
+ )
+ 
+-private val Display = type(FontWeight.Bold, 32, 40)
+-private val CardTitle = type(FontWeight.Bold, 24, 32)
+-private val Section = type(FontWeight.SemiBold, 17, 24)
+-private val Body = type(FontWeight.Normal, 14, 21)
+-private val Label = type(FontWeight.SemiBold, 14, 20)
+-private val Caption = type(FontWeight.Normal, 12, 18)
+-private val Micro = type(FontWeight.Medium, 11, 16)
++@Composable
++private fun rekapTypography(): Typography {
++    val display = type(FontWeight.Bold, RekapTextSize.Display, RekapTextSize.DisplayLine)
++    val cardTitle = type(FontWeight.Bold, RekapTextSize.Title, RekapTextSize.TitleLine)
++    val section = type(FontWeight.SemiBold, RekapTextSize.Section, RekapTextSize.SectionLine)
++    val body = type(FontWeight.Normal, RekapTextSize.Body, RekapTextSize.BodyLine)
++    val label = type(FontWeight.SemiBold, RekapTextSize.Label, RekapTextSize.LabelLine)
++    val caption = type(FontWeight.Normal, RekapTextSize.Caption, RekapTextSize.CaptionLine)
++    val micro = type(FontWeight.Medium, RekapTextSize.Micro, RekapTextSize.MicroLine)
++    return Typography(
++        displaySmall = display,
++        headlineMedium = display,
++        headlineSmall = cardTitle,
++        titleLarge = cardTitle,
++        titleMedium = section,
++        titleSmall = label,
++        bodyLarge = body,
++        bodyMedium = body,
++        bodySmall = caption,
++        labelLarge = label,
++        labelMedium = caption,
++        labelSmall = micro,
++    )
++}
+ 
+-private val RekapTypography = Typography(
+-    displaySmall = Display,
+-    headlineMedium = Display,
+-    headlineSmall = CardTitle,
+-    titleLarge = CardTitle,
+-    titleMedium = Section,
+-    titleSmall = Label,
+-    bodyLarge = Body,
+-    bodyMedium = Body,
+-    bodySmall = Caption,
+-    labelLarge = Label,
+-    labelMedium = Caption,
+-    labelSmall = Micro,
+-)
++@Composable
++@ReadOnlyComposable
++private fun textSize(id: Int): TextUnit = with(LocalDensity.current) {
++    dimensionResource(id).toSp()
++}
+ 
+-private fun type(weight: FontWeight, size: Int, lineHeight: Int): TextStyle = TextStyle(
++private fun type(weight: FontWeight, size: TextUnit, lineHeight: TextUnit): TextStyle = TextStyle(
+     fontFamily = RekapFont.Inter,
+     fontWeight = weight,
+-    fontSize = size.sp,
+-    lineHeight = lineHeight.sp,
++    fontSize = size,
++    lineHeight = lineHeight,
+ )
+ 
+ @Composable
+ internal fun RekapTheme(content: @Composable () -> Unit) {
+     MaterialTheme(
+         colorScheme = rekapColorScheme(),
+-        shapes = RekapShapes,
+-        typography = RekapTypography,
++        shapes = rekapShapes(),
++        typography = rekapTypography(),
+         content = content,
+     )
+ }
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/directory/DirectoryScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/directory/DirectoryScreens.kt
+index 67fb917..e2837ca 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/directory/DirectoryScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/directory/DirectoryScreens.kt
+@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.RectangleShape
+ import androidx.compose.ui.platform.LocalFocusManager
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.input.ImeAction
+-import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LifecycleEventEffect
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/evidence/BatchEvidenceContent.kt b/app/src/main/java/id/ac/rekaptf/ui/evidence/BatchEvidenceContent.kt
+index 7af70fc..87f2c85 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/evidence/BatchEvidenceContent.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/evidence/BatchEvidenceContent.kt
+@@ -22,13 +22,13 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.EvidenceReader
+ import id.ac.rekaptf.ui.components.InfoPanel
+ import id.ac.rekaptf.ui.components.PrimaryAction
+ import id.ac.rekaptf.ui.components.Progress
+ import id.ac.rekaptf.ui.components.SecondaryAction
++import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import kotlinx.coroutines.CancellationException
+ 
+@@ -89,7 +89,7 @@ internal fun BatchEvidenceContent(
+                 Image(
+                     bitmap = image,
+                     contentDescription = stringResource(R.string.evidence_batch_preview_index, previewIndex + 1),
+-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
++                    modifier = Modifier.fillMaxWidth().heightIn(max = RekapSize.PreviewMaxHeight),
+                     contentScale = ContentScale.Fit,
+                 )
+             }
+@@ -107,14 +107,14 @@ internal fun BatchEvidenceContent(
+                     Text(stringResource(item.result.label), style = MaterialTheme.typography.bodySmall)
+                 }
+                 if (showPreview && previewIndex != index) {
+-                    TextButton(onClick = { previewIndex = index }, modifier = Modifier.heightIn(min = 48.dp)) {
++                    TextButton(onClick = { previewIndex = index }, modifier = Modifier.heightIn(min = RekapSize.Touch)) {
+                         Text(stringResource(R.string.evidence_batch_preview_index, index + 1))
+                     }
+                 }
+                 if (item.result == BatchResult.Saved) {
+                     val draftId = item.draftId
+                     if (!draftId.isNullOrBlank()) {
+-                        TextButton(onClick = { onOpenDraft(draftId) }, modifier = Modifier.heightIn(min = 48.dp)) {
++                        TextButton(onClick = { onOpenDraft(draftId) }, modifier = Modifier.heightIn(min = RekapSize.Touch)) {
+                             Text(stringResource(R.string.income_open_detail))
+                         }
+                     }
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/evidence/EvidenceScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/evidence/EvidenceScreen.kt
+index e36139a..f06e15e 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/evidence/EvidenceScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/evidence/EvidenceScreen.kt
+@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.lifecycle.viewmodel.compose.viewModel
+ import androidx.lifecycle.viewmodel.initializer
+@@ -58,6 +57,7 @@ import id.ac.rekaptf.ui.components.WorkOutcomeEffect
+ import id.ac.rekaptf.ui.components.workModel
+ import id.ac.rekaptf.ui.components.theme.RekapColor
+ import id.ac.rekaptf.ui.components.theme.RekapShape
++import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import kotlinx.coroutines.CancellationException
+ 
+@@ -214,13 +214,13 @@ internal fun EvidenceRoute(
+                             modifier = Modifier.fillMaxWidth(),
+                             shape = RekapShape.Square,
+                             color = MaterialTheme.colorScheme.surface,
+-                            border = BorderStroke(1.dp, RekapColor.Outline),
++                            border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Outline),
+                         ) {
+                             Column(Modifier.padding(RekapSpacing.Small)) {
+                                 Image(
+                                     bitmap = previewImage,
+                                     contentDescription = stringResource(R.string.work_image_preview),
+-                                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
++                                    modifier = Modifier.fillMaxWidth().heightIn(max = RekapSize.PreviewMaxHeight),
+                                     contentScale = ContentScale.Fit,
+                                 )
+                                 Row(
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+index 15a3a07..89cc10d 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.style.TextOverflow
+-import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.Directory
+ import id.ac.rekaptf.data.Income
+@@ -111,7 +110,7 @@ private fun HomeHeader(business: String, onManage: () -> Unit) {
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+     ) {
+-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
++        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+             Text(
+                 stringResource(R.string.app_name),
+                 style = MaterialTheme.typography.labelMedium,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+index c005e48..3d9e061 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.SolidColor
+ import androidx.compose.ui.graphics.StrokeCap
+ import androidx.compose.ui.graphics.StrokeJoin
+ import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+@@ -63,8 +64,6 @@ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Dp
+-import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.Income
+ import id.ac.rekaptf.data.MandiriSource
+@@ -76,6 +75,7 @@ import id.ac.rekaptf.ui.components.theme.RekapFigures
+ import id.ac.rekaptf.ui.components.theme.RekapShape
+ import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
++import id.ac.rekaptf.ui.components.theme.RekapTextSize
+ 
+ internal enum class DraftFilter { All, NeedsReview }
+ 
+@@ -133,8 +133,8 @@ internal fun DraftListScreen(
+                 Text(
+                     stringResource(R.string.draf_title),
+                     style = MaterialTheme.typography.headlineSmall.copy(
+-                        fontSize = 28.sp,
+-                        lineHeight = 36.sp,
++                        fontSize = RekapTextSize.Counter,
++                        lineHeight = RekapTextSize.CounterLine,
+                     ),
+                     color = RekapColor.Ink,
+                     modifier = Modifier.semantics { heading() },
+@@ -233,21 +233,21 @@ private fun DraftHeader(business: String, onManage: (() -> Unit)?) {
+     ) {
+         Box(
+             Modifier
+-                .size(40.dp)
++                .size(RekapSize.IconBadge)
+                 .background(RekapColor.Ink, RekapShape.Panel),
+             contentAlignment = Alignment.Center,
+         ) {
+-            DraftGlyph(DraftIcon.Receipt, Modifier.size(22.dp), RekapColor.Accent)
++            DraftGlyph(DraftIcon.Receipt, Modifier.size(RekapSize.IconMedium), RekapColor.Accent)
+         }
+         Column(
+             Modifier.weight(1f),
+-            verticalArrangement = Arrangement.spacedBy(2.dp),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap),
+         ) {
+             Text(
+                 stringResource(R.string.app_name),
+                 style = MaterialTheme.typography.labelMedium.copy(
+-                    fontSize = 12.sp,
+-                    lineHeight = 16.sp,
++                    fontSize = RekapTextSize.CaptionCompact,
++                    lineHeight = RekapTextSize.CaptionCompactLine,
+                     fontWeight = FontWeight.SemiBold,
+                 ),
+                 color = RekapColor.MutedText,
+@@ -256,8 +256,8 @@ private fun DraftHeader(business: String, onManage: (() -> Unit)?) {
+                 Text(
+                     business,
+                     style = MaterialTheme.typography.titleMedium.copy(
+-                        fontSize = 16.sp,
+-                        lineHeight = 24.sp,
++                        fontSize = RekapTextSize.Amount,
++                        lineHeight = RekapTextSize.AmountLine,
+                     ),
+                     color = RekapColor.Ink,
+                     maxLines = 1,
+@@ -277,7 +277,7 @@ private fun DraftHeader(business: String, onManage: (() -> Unit)?) {
+                 contentColor = RekapColor.Ink,
+             ) {
+                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                    DraftGlyph(DraftIcon.Account, Modifier.size(24.dp), RekapColor.Ink)
++                    DraftGlyph(DraftIcon.Account, Modifier.size(RekapSize.IconLarge), RekapColor.Ink)
+                 }
+             }
+         }
+@@ -312,7 +312,7 @@ private fun DraftSearchBar(
+                     .semantics { contentDescription = searchLabel },
+                 contentAlignment = Alignment.Center,
+             ) {
+-                DraftGlyph(DraftIcon.Search, Modifier.size(20.dp), RekapColor.MutedText)
++                DraftGlyph(DraftIcon.Search, Modifier.size(RekapSize.IconSmall), RekapColor.MutedText)
+             }
+             BasicTextField(
+                 value = value,
+@@ -349,7 +349,7 @@ private fun DraftSearchBar(
+                         .semantics { contentDescription = clearLabel },
+                     contentAlignment = Alignment.Center,
+                 ) {
+-                    DraftGlyph(DraftIcon.Close, Modifier.size(20.dp), RekapColor.MutedText)
++                    DraftGlyph(DraftIcon.Close, Modifier.size(RekapSize.IconSmall), RekapColor.MutedText)
+                 }
+             }
+         }
+@@ -409,12 +409,12 @@ private fun RowScope.DraftFilterTab(selected: Boolean, label: String, onClick: (
+         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro, Alignment.CenterHorizontally),
+     ) {
+         if (selected) {
+-            DraftGlyph(DraftIcon.Check, Modifier.size(18.dp), Color.White)
++            DraftGlyph(DraftIcon.Check, Modifier.size(RekapSize.IconCompact), RekapColor.OnDark)
+         }
+         Text(
+             label,
+             style = MaterialTheme.typography.labelLarge,
+-            color = if (selected) Color.White else RekapColor.MutedText,
++            color = if (selected) RekapColor.OnDark else RekapColor.MutedText,
+             maxLines = 1,
+             overflow = TextOverflow.Ellipsis,
+         )
+@@ -430,11 +430,11 @@ private fun DraftPendingNotice() {
+         contentColor = RekapColor.Ink,
+     ) {
+         Row(
+-            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 12.dp),
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
+             verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(12.dp),
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+-            DraftGlyph(DraftIcon.Info, Modifier.size(20.dp), RekapColor.Ink)
++            DraftGlyph(DraftIcon.Info, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+             Text(
+                 stringResource(R.string.draf_pending_notice),
+                 style = MaterialTheme.typography.bodySmall,
+@@ -453,11 +453,11 @@ private fun DraftLoadingBanner() {
+         contentColor = RekapColor.Ink,
+     ) {
+         Row(
+-            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 12.dp),
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
+             verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(12.dp),
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+-            DraftGlyph(DraftIcon.Hourglass, Modifier.size(20.dp), RekapColor.Ink)
++            DraftGlyph(DraftIcon.Hourglass, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+             Text(
+                 stringResource(R.string.draf_loading),
+                 style = MaterialTheme.typography.labelLarge,
+@@ -475,9 +475,27 @@ private fun DraftSkeletons() {
+         Modifier.fillMaxWidth().clearAndSetSemantics { },
+         verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+     ) {
+-        DraftSkeletonRow(first = true, last = false, high = high, titleWidth = 128.dp, metaWidth = 96.dp)
+-        DraftSkeletonRow(first = false, last = false, high = high, titleWidth = 160.dp, metaWidth = 112.dp)
+-        DraftSkeletonRow(first = false, last = true, high = high, titleWidth = 112.dp, metaWidth = 80.dp)
++        DraftSkeletonRow(
++            first = true,
++            last = false,
++            high = high,
++            titleWidth = dimensionResource(R.dimen.draft_skeleton_title_first_width),
++            metaWidth = dimensionResource(R.dimen.draft_skeleton_meta_first_width),
++        )
++        DraftSkeletonRow(
++            first = false,
++            last = false,
++            high = high,
++            titleWidth = dimensionResource(R.dimen.draft_skeleton_title_mid_width),
++            metaWidth = dimensionResource(R.dimen.draft_skeleton_meta_mid_width),
++        )
++        DraftSkeletonRow(
++            first = false,
++            last = true,
++            high = high,
++            titleWidth = dimensionResource(R.dimen.draft_skeleton_title_last_width),
++            metaWidth = dimensionResource(R.dimen.draft_skeleton_meta_last_width),
++        )
+     }
+ }
+ 
+@@ -492,7 +510,7 @@ private fun DraftSkeletonRow(
+     Row(
+         Modifier
+             .fillMaxWidth()
+-            .heightIn(min = 80.dp)
++            .heightIn(min = RekapSize.DraftRowTall)
+             .background(RekapColor.Panel, draftRowShape(first, last))
+             .padding(RekapSpacing.Card),
+         verticalAlignment = Alignment.CenterVertically,
+@@ -500,15 +518,23 @@ private fun DraftSkeletonRow(
+     ) {
+         Box(
+             Modifier
+-                .size(width = 48.dp, height = 56.dp)
++                .size(width = RekapSize.ThumbWidth, height = RekapSize.ThumbHeight)
+                 .background(high, RekapShape.Panel),
+         )
+         Column(
+             Modifier.weight(1f),
+             verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+         ) {
+-            Box(Modifier.height(16.dp).width(titleWidth).background(high, CircleShape))
+-            Box(Modifier.height(12.dp).width(metaWidth).background(high, CircleShape))
++            Box(
++                Modifier.height(dimensionResource(R.dimen.size_skeleton_title_height))
++                    .width(titleWidth)
++                    .background(high, CircleShape),
++            )
++            Box(
++                Modifier.height(dimensionResource(R.dimen.size_skeleton_meta_height))
++                    .width(metaWidth)
++                    .background(high, CircleShape),
++            )
+         }
+     }
+ }
+@@ -521,7 +547,7 @@ private fun DraftErrorState(detail: String?, onRetry: () -> Unit) {
+         body = detail ?: stringResource(R.string.draf_error_body),
+         containerColor = MaterialTheme.colorScheme.errorContainer,
+         contentColor = MaterialTheme.colorScheme.onErrorContainer,
+-        spacing = 16.dp,
++        spacing = RekapSpacing.Card,
+         action = { DraftRetryAction(onRetry) },
+     )
+ }
+@@ -541,7 +567,7 @@ private fun DraftRetryAction(onRetry: () -> Unit) {
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+         ) {
+-            DraftGlyph(DraftIcon.Refresh, Modifier.size(20.dp), RekapColor.Ink)
++            DraftGlyph(DraftIcon.Refresh, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+             Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge)
+         }
+     }
+@@ -554,32 +580,32 @@ private fun DraftCenteredState(
+     body: String,
+     containerColor: Color,
+     contentColor: Color,
+-    spacing: Dp = 12.dp,
++    spacing: Dp = RekapSpacing.Tight,
+     modifier: Modifier = Modifier,
+     action: (@Composable () -> Unit)? = null,
+ ) {
+     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+         Column(
+-            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 32.dp),
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.PageVertical),
+             horizontalAlignment = Alignment.CenterHorizontally,
+             verticalArrangement = Arrangement.spacedBy(spacing),
+         ) {
+             Box(
+-                Modifier.size(64.dp).background(containerColor, CircleShape),
++                Modifier.size(RekapSize.IconEmpty).background(containerColor, CircleShape),
+                 contentAlignment = Alignment.Center,
+             ) {
+-                DraftGlyph(icon, Modifier.size(32.dp), contentColor)
++                DraftGlyph(icon, Modifier.size(RekapSize.IconHero), contentColor)
+             }
+             Column(
+-                Modifier.widthIn(max = 280.dp),
++                Modifier.widthIn(max = RekapSize.EmptyTextMaxWidth),
+                 horizontalAlignment = Alignment.CenterHorizontally,
+                 verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+             ) {
+                 Text(
+                     title,
+                     style = MaterialTheme.typography.titleLarge.copy(
+-                        fontSize = 22.sp,
+-                        lineHeight = 28.sp,
++                        fontSize = RekapTextSize.EmptyTitle,
++                        lineHeight = RekapTextSize.EmptyTitleLine,
+                         fontWeight = FontWeight.SemiBold,
+                     ),
+                     color = RekapColor.Ink,
+@@ -634,18 +660,18 @@ private fun DraftRow(income: Income, first: Boolean, last: Boolean, onClick: ()
+         Row(
+             Modifier
+                 .fillMaxWidth()
+-                .heightIn(min = 80.dp)
++                .heightIn(min = RekapSize.DraftRowTall)
+                 .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+             Box(
+                 Modifier
+-                    .size(width = 48.dp, height = 56.dp)
++                    .size(width = RekapSize.ThumbWidth, height = RekapSize.ThumbHeight)
+                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, RekapShape.Panel),
+                 contentAlignment = Alignment.Center,
+             ) {
+-                DraftGlyph(DraftIcon.Document, Modifier.size(24.dp), RekapColor.MutedText)
++                DraftGlyph(DraftIcon.Document, Modifier.size(RekapSize.IconLarge), RekapColor.MutedText)
+             }
+             Column(
+                 Modifier.weight(1f),
+@@ -660,7 +686,9 @@ private fun DraftRow(income: Income, first: Boolean, last: Boolean, onClick: ()
+                 )
+                 Text(
+                     draftMeta(income),
+-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
++                    style = MaterialTheme.typography.bodySmall.copy(
++                        lineHeight = RekapTextSize.CaptionCompactLine,
++                    ),
+                     color = RekapColor.MutedText,
+                     maxLines = 1,
+                     overflow = TextOverflow.Ellipsis,
+@@ -675,15 +703,15 @@ private fun DraftRow(income: Income, first: Boolean, last: Boolean, onClick: ()
+                     Text(
+                         money(income.amount),
+                         style = MaterialTheme.typography.titleMedium.copy(
+-                            fontSize = 16.sp,
+-                            lineHeight = 24.sp,
++                            fontSize = RekapTextSize.Amount,
++                            lineHeight = RekapTextSize.AmountLine,
+                             fontFeatureSettings = RekapFigures.Tabular,
+                         ),
+                         color = RekapColor.Ink,
+                         maxLines = 1,
+                     )
+                 }
+-                DraftGlyph(DraftIcon.ChevronRight, Modifier.size(20.dp), RekapColor.MutedText)
++                DraftGlyph(DraftIcon.ChevronRight, Modifier.size(RekapSize.IconSmall), RekapColor.MutedText)
+             }
+         }
+     }
+@@ -748,12 +776,12 @@ private fun DraftStatusChip(confirmed: Boolean, incomplete: Boolean) {
+         verticalAlignment = Alignment.CenterVertically,
+         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+     ) {
+-        DraftGlyph(icon, Modifier.size(14.dp), foreground)
++        DraftGlyph(icon, Modifier.size(RekapSize.IconMicro), foreground)
+         Text(
+             text,
+             style = MaterialTheme.typography.labelMedium.copy(
+-                fontSize = 12.sp,
+-                lineHeight = 16.sp,
++                fontSize = RekapTextSize.CaptionCompact,
++                lineHeight = RekapTextSize.CaptionCompactLine,
+                 fontWeight = FontWeight.SemiBold,
+             ),
+             color = foreground,
+@@ -762,12 +790,17 @@ private fun DraftStatusChip(confirmed: Boolean, incomplete: Boolean) {
+     }
+ }
+ 
+-private fun draftRowShape(first: Boolean, last: Boolean): RoundedCornerShape = RoundedCornerShape(
+-    topStart = if (first) 16.dp else 4.dp,
+-    topEnd = if (first) 16.dp else 4.dp,
+-    bottomStart = if (last) 16.dp else 4.dp,
+-    bottomEnd = if (last) 16.dp else 4.dp,
+-)
++@Composable
++private fun draftRowShape(first: Boolean, last: Boolean): RoundedCornerShape {
++    val outer = dimensionResource(R.dimen.radius_card)
++    val inner = dimensionResource(R.dimen.radius_square)
++    return RoundedCornerShape(
++        topStart = if (first) outer else inner,
++        topEnd = if (first) outer else inner,
++        bottomStart = if (last) outer else inner,
++        bottomEnd = if (last) outer else inner,
++    )
++}
+ 
+ /**
+  * Ikon Stitch digambar dengan Canvas karena Material Symbols belum menjadi
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+index c536e4a..b3eba6f 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeCap
+ import androidx.compose.ui.graphics.StrokeJoin
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.platform.LocalFocusManager
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.Role
+@@ -70,8 +71,6 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+-import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.DateRange
+ import id.ac.rekaptf.data.Income
+@@ -89,6 +88,7 @@ import id.ac.rekaptf.ui.components.theme.RekapColor
+ import id.ac.rekaptf.ui.components.theme.RekapShape
+ import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
++import id.ac.rekaptf.ui.components.theme.RekapTextSize
+ 
+ /** Header akun yang dibagikan rute kerja tanpa mengubah pemanggilan Draf. */
+ internal data class WorkAccountHeader(
+@@ -161,7 +161,7 @@ internal fun TransactionListScreen(
+                     .weight(1f)
+                     .padding(horizontal = RekapSpacing.Page),
+             ) {
+-                Spacer(Modifier.height(if (searchOpen) 4.dp else 12.dp))
++                Spacer(Modifier.height(if (searchOpen) RekapSpacing.Micro else RekapSpacing.Tight))
+                 PeriodChip(
+                     label = periodChipLabel(appliedPeriod, appliedRange),
+                     active = appliedRange != null,
+@@ -261,21 +261,21 @@ private fun TransactionHeader() {
+     ) {
+         Box(
+             Modifier
+-                .size(40.dp)
++                .size(RekapSize.IconBadge)
+                 .background(RekapColor.Ink, RekapShape.Panel),
+             contentAlignment = Alignment.Center,
+         ) {
+-            TransactionGlyph(TransactionIcon.Receipt, Modifier.size(22.dp), RekapColor.Accent)
++            TransactionGlyph(TransactionIcon.Receipt, Modifier.size(RekapSize.IconMedium), RekapColor.Accent)
+         }
+         Column(
+             Modifier.weight(1f),
+-            verticalArrangement = Arrangement.spacedBy(2.dp),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap),
+         ) {
+             Text(
+                 stringResource(R.string.app_name),
+                 style = MaterialTheme.typography.labelMedium.copy(
+-                    fontSize = 12.sp,
+-                    lineHeight = 16.sp,
++                    fontSize = RekapTextSize.CaptionCompact,
++                    lineHeight = RekapTextSize.CaptionCompactLine,
+                     fontWeight = FontWeight.SemiBold,
+                 ),
+                 color = RekapColor.MutedText,
+@@ -284,8 +284,8 @@ private fun TransactionHeader() {
+                 Text(
+                     account.business,
+                     style = MaterialTheme.typography.titleMedium.copy(
+-                        fontSize = 16.sp,
+-                        lineHeight = 24.sp,
++                        fontSize = RekapTextSize.Amount,
++                        lineHeight = RekapTextSize.AmountLine,
+                     ),
+                     color = RekapColor.Ink,
+                     maxLines = 1,
+@@ -305,7 +305,7 @@ private fun TransactionHeader() {
+                 contentColor = RekapColor.Ink,
+             ) {
+                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                    TransactionGlyph(TransactionIcon.Account, Modifier.size(24.dp), RekapColor.Ink)
++                    TransactionGlyph(TransactionIcon.Account, Modifier.size(RekapSize.IconLarge), RekapColor.Ink)
+                 }
+             }
+         }
+@@ -325,8 +325,8 @@ private fun TransactionPageHeader(onSearch: () -> Unit) {
+         Text(
+             stringResource(R.string.design_income_title),
+             style = MaterialTheme.typography.headlineSmall.copy(
+-                fontSize = 28.sp,
+-                lineHeight = 36.sp,
++                fontSize = RekapTextSize.Counter,
++                lineHeight = RekapTextSize.CounterLine,
+             ),
+             color = RekapColor.Ink,
+             modifier = Modifier.weight(1f).semantics { heading() },
+@@ -341,7 +341,7 @@ private fun TransactionPageHeader(onSearch: () -> Unit) {
+             contentColor = RekapColor.Ink,
+         ) {
+             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                TransactionGlyph(TransactionIcon.Search, Modifier.size(22.dp), RekapColor.Ink)
++                TransactionGlyph(TransactionIcon.Search, Modifier.size(RekapSize.IconMedium), RekapColor.Ink)
+             }
+         }
+     }
+@@ -378,7 +378,7 @@ private fun TransactionSearchHeader(
+                 .semantics { contentDescription = closeLabel },
+             contentAlignment = Alignment.Center,
+         ) {
+-            TransactionGlyph(TransactionIcon.Back, Modifier.size(24.dp), RekapColor.Ink)
++            TransactionGlyph(TransactionIcon.Back, Modifier.size(RekapSize.IconLarge), RekapColor.Ink)
+         }
+         Surface(
+             modifier = Modifier
+@@ -422,12 +422,12 @@ private fun TransactionSearchHeader(
+                 if (input.isNotEmpty()) {
+                     Box(
+                         Modifier
+-                            .size(40.dp)
++                            .size(RekapSize.CompactTouch)
+                             .clickable(role = Role.Button, onClick = onClear)
+                             .semantics { contentDescription = clearLabel },
+                         contentAlignment = Alignment.Center,
+                     ) {
+-                        TransactionGlyph(TransactionIcon.Close, Modifier.size(20.dp), RekapColor.MutedText)
++                        TransactionGlyph(TransactionIcon.Close, Modifier.size(RekapSize.IconSmall), RekapColor.MutedText)
+                     }
+                 }
+             }
+@@ -442,7 +442,7 @@ private fun PeriodChip(
+     enabled: Boolean,
+     onClick: () -> Unit,
+ ) {
+-    val shape = if (active) CircleShape else RoundedCornerShape(12.dp)
++    val shape = if (active) CircleShape else RekapShape.Panel
+     Surface(
+         onClick = onClick,
+         enabled = enabled,
+@@ -450,7 +450,7 @@ private fun PeriodChip(
+             .heightIn(min = RekapSize.Touch)
+             .then(
+                 if (active) Modifier
+-                else Modifier.border(1.dp, RekapColor.Hairline, shape),
++                else Modifier.border(RekapSize.StrokeHairline, RekapColor.Hairline, shape),
+             ),
+         shape = shape,
+         color = if (active) RekapColor.InfoSurface else RekapColor.Surface,
+@@ -461,16 +461,16 @@ private fun PeriodChip(
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+         ) {
+-            TransactionGlyph(TransactionIcon.Calendar, Modifier.size(18.dp), RekapColor.Ink)
++            TransactionGlyph(TransactionIcon.Calendar, Modifier.size(RekapSize.IconCompact), RekapColor.Ink)
+             Text(
+                 label,
+                 style = MaterialTheme.typography.labelMedium.copy(
+-                    fontSize = 12.sp,
+-                    lineHeight = 16.sp,
++                    fontSize = RekapTextSize.CaptionCompact,
++                    lineHeight = RekapTextSize.CaptionCompactLine,
+                     fontWeight = FontWeight.SemiBold,
+                 ),
+             )
+-            TransactionGlyph(TransactionIcon.CaretDown, Modifier.size(18.dp), RekapColor.Ink)
++            TransactionGlyph(TransactionIcon.CaretDown, Modifier.size(RekapSize.IconCompact), RekapColor.Ink)
+         }
+     }
+ }
+@@ -493,14 +493,14 @@ private fun TransactionSummary(label: String, count: Int, total: Long) {
+             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+                 Text(
+                     label,
+-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
++                    style = MaterialTheme.typography.bodySmall.copy(fontSize = RekapTextSize.CaptionCompact, lineHeight = RekapTextSize.CaptionCompactLine),
+                     color = RekapColor.Ink,
+                 )
+                 Text(
+                     stringResource(R.string.income_list_count, count),
+                     style = MaterialTheme.typography.labelMedium.copy(
+-                        fontSize = 12.sp,
+-                        lineHeight = 16.sp,
++                        fontSize = RekapTextSize.CaptionCompact,
++                        lineHeight = RekapTextSize.CaptionCompactLine,
+                         fontWeight = FontWeight.SemiBold,
+                     ),
+                     color = RekapColor.MutedText,
+@@ -509,8 +509,8 @@ private fun TransactionSummary(label: String, count: Int, total: Long) {
+             Amount(
+                 money(total),
+                 style = MaterialTheme.typography.titleLarge.copy(
+-                    fontSize = 22.sp,
+-                    lineHeight = 28.sp,
++                    fontSize = RekapTextSize.EmptyTitle,
++                    lineHeight = RekapTextSize.EmptyTitleLine,
+                     fontWeight = FontWeight.SemiBold,
+                 ),
+             )
+@@ -534,8 +534,8 @@ private fun TransactionList(
+                 Text(
+                     if (date.isBlank()) stringResource(R.string.work_none) else displayDate(date),
+                     style = MaterialTheme.typography.labelMedium.copy(
+-                        fontSize = 12.sp,
+-                        lineHeight = 16.sp,
++                        fontSize = RekapTextSize.CaptionCompact,
++                        lineHeight = RekapTextSize.CaptionCompactLine,
+                         fontWeight = FontWeight.SemiBold,
+                     ),
+                     color = RekapColor.MutedText,
+@@ -597,18 +597,18 @@ private fun TransactionRow(
+         Row(
+             Modifier
+                 .fillMaxWidth()
+-                .heightIn(min = 68.dp)
++                .heightIn(min = RekapSize.TransactionRow)
+                 .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
+             verticalAlignment = Alignment.CenterVertically,
+             horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+             Box(
+                 Modifier
+-                    .size(40.dp)
+-                    .background(RekapColor.InfoSurface, RoundedCornerShape(8.dp)),
++                    .size(RekapSize.IconBadge)
++                    .background(RekapColor.InfoSurface, RekapShape.Small),
+                 contentAlignment = Alignment.Center,
+             ) {
+-                TransactionGlyph(icon, Modifier.size(20.dp), RekapColor.Ink)
++                TransactionGlyph(icon, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+             }
+             Column(
+                 Modifier.weight(1f),
+@@ -616,14 +616,14 @@ private fun TransactionRow(
+             ) {
+                 Text(
+                     title,
+-                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
++                    style = MaterialTheme.typography.titleSmall.copy(fontSize = RekapTextSize.BodyCompact, lineHeight = RekapTextSize.BodyCompactLine),
+                     color = RekapColor.Ink,
+                     maxLines = 1,
+                     overflow = TextOverflow.Ellipsis,
+                 )
+                 Text(
+                     subtitle,
+-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
++                    style = MaterialTheme.typography.bodySmall.copy(fontSize = RekapTextSize.CaptionCompact, lineHeight = RekapTextSize.CaptionCompactLine),
+                     color = RekapColor.MutedText,
+                     maxLines = 1,
+                     overflow = TextOverflow.Ellipsis,
+@@ -636,12 +636,12 @@ private fun TransactionRow(
+                 Amount(
+                     if (income.amount > 0) money(income.amount) else stringResource(R.string.design_income_no_amount),
+                     style = MaterialTheme.typography.titleMedium.copy(
+-                        fontSize = 16.sp,
+-                        lineHeight = 24.sp,
++                        fontSize = RekapTextSize.Amount,
++                        lineHeight = RekapTextSize.AmountLine,
+                         fontWeight = FontWeight.SemiBold,
+                     ),
+                 )
+-                TransactionGlyph(TransactionIcon.ChevronRight, Modifier.size(20.dp), RekapColor.MutedText)
++                TransactionGlyph(TransactionIcon.ChevronRight, Modifier.size(RekapSize.IconSmall), RekapColor.MutedText)
+             }
+         }
+     }
+@@ -649,6 +649,8 @@ private fun TransactionRow(
+ 
+ @Composable
+ private fun TransactionLoading() {
++    val outer = dimensionResource(R.dimen.radius_panel)
++    val inner = dimensionResource(R.dimen.radius_square)
+     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
+         Surface(
+             modifier = Modifier.fillMaxWidth(),
+@@ -662,9 +664,9 @@ private fun TransactionLoading() {
+                 horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+             ) {
+                 CircularProgressIndicator(
+-                    modifier = Modifier.size(20.dp),
++                    modifier = Modifier.size(RekapSize.Indicator),
+                     color = RekapColor.Ink,
+-                    strokeWidth = 2.dp,
++                    strokeWidth = RekapSize.ProgressStroke,
+                 )
+                 Text(
+                     stringResource(R.string.transaksi_loading),
+@@ -677,14 +679,24 @@ private fun TransactionLoading() {
+         Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+             repeat(4) { index ->
+                 val shape = when (index) {
+-                    0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+-                    3 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
+-                    else -> RoundedCornerShape(4.dp)
++                    0 -> RoundedCornerShape(
++                        topStart = outer,
++                        topEnd = outer,
++                        bottomStart = inner,
++                        bottomEnd = inner,
++                    )
++                    3 -> RoundedCornerShape(
++                        topStart = inner,
++                        topEnd = inner,
++                        bottomStart = outer,
++                        bottomEnd = outer,
++                    )
++                    else -> RoundedCornerShape(inner)
+                 }
+                 Box(
+                     Modifier
+                         .fillMaxWidth()
+-                        .height(68.dp)
++                        .height(RekapSize.TransactionRow)
+                         .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
+                 )
+             }
+@@ -706,23 +718,23 @@ private fun TransactionState(
+ ) {
+     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+         Column(
+-            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 32.dp),
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.PageVertical),
+             horizontalAlignment = Alignment.CenterHorizontally,
+             verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+             Box(
+                 Modifier
+-                    .size(64.dp)
+-                    .background(containerColor, RoundedCornerShape(32.dp)),
++                    .size(RekapSize.IconEmpty)
++                    .background(containerColor, RekapShape.Hero),
+                 contentAlignment = Alignment.Center,
+             ) {
+-                TransactionGlyph(icon, Modifier.size(32.dp), contentColor)
++                TransactionGlyph(icon, Modifier.size(RekapSize.IconHero), contentColor)
+             }
+             Text(
+                 title,
+                 style = MaterialTheme.typography.titleLarge.copy(
+-                    fontSize = 22.sp,
+-                    lineHeight = 28.sp,
++                    fontSize = RekapTextSize.EmptyTitle,
++                    lineHeight = RekapTextSize.EmptyTitleLine,
+                     fontWeight = FontWeight.SemiBold,
+                 ),
+                 color = RekapColor.Ink,
+@@ -730,10 +742,10 @@ private fun TransactionState(
+             )
+             Text(
+                 body,
+-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
++                style = MaterialTheme.typography.bodyMedium.copy(fontSize = RekapTextSize.BodyCompact, lineHeight = RekapTextSize.BodyCompactLine),
+                 color = RekapColor.MutedText,
+                 textAlign = TextAlign.Center,
+-                modifier = Modifier.widthIn(max = 280.dp),
++                modifier = Modifier.widthIn(max = RekapSize.EmptyTextMaxWidth),
+             )
+             if (actionLabel != null && onAction != null) {
+                 Surface(
+@@ -749,13 +761,13 @@ private fun TransactionState(
+                         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+                     ) {
+                         actionIcon?.let {
+-                            TransactionGlyph(it, Modifier.size(20.dp), RekapColor.Ink)
++                            TransactionGlyph(it, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+                         }
+                         Text(
+                             actionLabel,
+                             style = MaterialTheme.typography.labelLarge.copy(
+-                                fontSize = 14.sp,
+-                                lineHeight = 20.sp,
++                                fontSize = RekapTextSize.BodyCompact,
++                                lineHeight = RekapTextSize.BodyCompactLine,
+                                 fontWeight = FontWeight.SemiBold,
+                             ),
+                         )
+@@ -790,7 +802,7 @@ private fun TransactionPeriodSheet(
+         sheetState = sheetState,
+         containerColor = RekapColor.Background,
+         contentColor = RekapColor.Ink,
+-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
++        shape = RekapShape.SheetTop,
+         dragHandle = { BottomSheetDefaults.DragHandle(color = RekapColor.Hairline) },
+     ) {
+         Column(
+@@ -809,8 +821,8 @@ private fun TransactionPeriodSheet(
+                 Text(
+                     stringResource(R.string.transaksi_period_title),
+                     style = MaterialTheme.typography.titleLarge.copy(
+-                        fontSize = 22.sp,
+-                        lineHeight = 28.sp,
++                        fontSize = RekapTextSize.EmptyTitle,
++                        lineHeight = RekapTextSize.EmptyTitleLine,
+                         fontWeight = FontWeight.SemiBold,
+                     ),
+                     modifier = Modifier.weight(1f),
+@@ -823,7 +835,7 @@ private fun TransactionPeriodSheet(
+                         .semantics { contentDescription = closeLabel },
+                     contentAlignment = Alignment.Center,
+                 ) {
+-                    TransactionGlyph(TransactionIcon.Close, Modifier.size(24.dp), RekapColor.Ink)
++                    TransactionGlyph(TransactionIcon.Close, Modifier.size(RekapSize.IconLarge), RekapColor.Ink)
+                 }
+             }
+             Column(
+@@ -893,12 +905,12 @@ private fun PeriodOption(label: String, selected: Boolean, onClick: () -> Unit)
+     ) {
+         Text(
+             label,
+-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
++            style = MaterialTheme.typography.titleSmall.copy(fontSize = RekapTextSize.BodyCompact, lineHeight = RekapTextSize.BodyCompactLine),
+             color = RekapColor.Ink,
+             modifier = Modifier.weight(1f),
+         )
+         if (selected) {
+-            TransactionGlyph(TransactionIcon.Check, Modifier.size(20.dp), RekapColor.Ink)
++            TransactionGlyph(TransactionIcon.Check, Modifier.size(RekapSize.IconSmall), RekapColor.Ink)
+         }
+     }
+ }
+@@ -945,12 +957,17 @@ private fun periodOptionLabel(period: Period): String = when (period) {
+     Period.CUSTOM -> stringResource(R.string.transaksi_period_custom)
+ }
+ 
+-private fun transactionRowShape(first: Boolean, last: Boolean): RoundedCornerShape = RoundedCornerShape(
+-    topStart = if (first) 12.dp else 4.dp,
+-    topEnd = if (first) 12.dp else 4.dp,
+-    bottomStart = if (last) 12.dp else 4.dp,
+-    bottomEnd = if (last) 12.dp else 4.dp,
+-)
++@Composable
++private fun transactionRowShape(first: Boolean, last: Boolean): RoundedCornerShape {
++    val outer = dimensionResource(R.dimen.radius_panel)
++    val inner = dimensionResource(R.dimen.radius_square)
++    return RoundedCornerShape(
++        topStart = if (first) outer else inner,
++        topEnd = if (first) outer else inner,
++        bottomStart = if (last) outer else inner,
++        bottomEnd = if (last) outer else inner,
++    )
++}
+ 
+ private enum class TransactionIcon {
+     Receipt,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/recap/RecapScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/recap/RecapScreens.kt
+index ca928c0..409d979 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/recap/RecapScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/recap/RecapScreens.kt
+@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.RectangleShape
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.ViewModel
+ import androidx.lifecycle.compose.LifecycleEventEffect
+@@ -296,7 +295,7 @@ internal fun RecapRoute(
+         if (recap != null) recapSummary(recap, onOpenIncome)
+         if (recap != null || exportState.saving || exportState.saved || exportState.error != null || savedId == null) {
+             item(key = "actions") {
+-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
++                Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card)) {
+                     if (recap != null) {
+                         val exportReady = !exportState.pending && !exportState.saving && exportReadyNow()
+                         PrimaryAction(enabled = exportReady, modifier = Modifier.fillMaxWidth(), onClick = {
+@@ -339,9 +338,12 @@ internal fun RecapRoute(
+ private fun RecapPage(content: LazyListScope.() -> Unit) {
+     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+         LazyColumn(
+-            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+-            verticalArrangement = Arrangement.spacedBy(16.dp),
++            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
++            contentPadding = PaddingValues(
++                horizontal = RekapSpacing.SheetHorizontal,
++                vertical = RekapSpacing.SheetVertical,
++            ),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+             content = content,
+         )
+     }
+@@ -458,9 +460,12 @@ internal fun SavedRecapListRoute(
+     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
+     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+         LazyColumn(
+-            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+-            verticalArrangement = Arrangement.spacedBy(12.dp),
++            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
++            contentPadding = PaddingValues(
++                horizontal = RekapSpacing.SheetHorizontal,
++                vertical = RekapSpacing.SheetVertical,
++            ),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+         ) {
+             item {
+                 Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
+diff --git a/app/src/main/res/values/dimens.xml b/app/src/main/res/values/dimens.xml
+new file mode 100644
+index 0000000..e2421cb
+--- /dev/null
++++ b/app/src/main/res/values/dimens.xml
+@@ -0,0 +1,94 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- Jarak antarbagian. -->
++    <dimen name="spacing_text_gap">2dp</dimen>
++    <dimen name="spacing_micro">4dp</dimen>
++    <dimen name="spacing_meta">6dp</dimen>
++    <dimen name="spacing_field_gap">6dp</dimen>
++    <dimen name="spacing_small">8dp</dimen>
++    <dimen name="spacing_badge_horizontal">10dp</dimen>
++    <dimen name="spacing_tight">12dp</dimen>
++    <dimen name="spacing_card">16dp</dimen>
++    <dimen name="spacing_page">16dp</dimen>
++    <dimen name="spacing_section">24dp</dimen>
++    <dimen name="spacing_auth">24dp</dimen>
++    <dimen name="spacing_page_vertical">32dp</dimen>
++    <dimen name="spacing_action_horizontal">16dp</dimen>
++    <dimen name="spacing_action_vertical">12dp</dimen>
++    <dimen name="spacing_badge_vertical">4dp</dimen>
++    <dimen name="spacing_sheet_horizontal">24dp</dimen>
++    <dimen name="spacing_sheet_vertical">24dp</dimen>
++
++    <!-- Target sentuh, baris, dan lebar konten. -->
++    <dimen name="size_touch_target">48dp</dimen>
++    <dimen name="size_compact_touch">40dp</dimen>
++    <dimen name="size_action_min">54dp</dimen>
++    <dimen name="size_input_min">50dp</dimen>
++    <dimen name="size_transaction_row">68dp</dimen>
++    <dimen name="size_draft_row">72dp</dimen>
++    <dimen name="size_content_width">345dp</dimen>
++    <dimen name="size_content_max_width">600dp</dimen>
++    <dimen name="size_preview_max_height">360dp</dimen>
++    <dimen name="size_empty_text_max_width">280dp</dimen>
++    <dimen name="size_draft_row_tall">80dp</dimen>
++    <dimen name="size_indicator">20dp</dimen>
++    <dimen name="size_progress_stroke">2dp</dimen>
++    <dimen name="stroke_hairline">1dp</dimen>
++    <dimen name="stroke_glyph_regular">2dp</dimen>
++    <dimen name="stroke_glyph_thin">1.7dp</dimen>
++    <dimen name="size_thumb_width">48dp</dimen>
++    <dimen name="size_thumb_height">56dp</dimen>
++    <dimen name="size_skeleton_title_height">16dp</dimen>
++    <dimen name="size_skeleton_meta_height">12dp</dimen>
++    <dimen name="draft_skeleton_title_first_width">128dp</dimen>
++    <dimen name="draft_skeleton_title_mid_width">160dp</dimen>
++    <dimen name="draft_skeleton_title_last_width">112dp</dimen>
++    <dimen name="draft_skeleton_meta_first_width">96dp</dimen>
++    <dimen name="draft_skeleton_meta_mid_width">112dp</dimen>
++    <dimen name="draft_skeleton_meta_last_width">80dp</dimen>
++
++    <!-- Ukuran ikon. -->
++    <dimen name="icon_size_micro">14dp</dimen>
++    <dimen name="icon_size_compact">18dp</dimen>
++    <dimen name="icon_size_small">20dp</dimen>
++    <dimen name="icon_size_medium">22dp</dimen>
++    <dimen name="icon_size_large">24dp</dimen>
++    <dimen name="icon_size_hero">32dp</dimen>
++    <dimen name="icon_size_badge">40dp</dimen>
++    <dimen name="icon_size_empty">64dp</dimen>
++
++    <!-- Radius. -->
++    <dimen name="radius_square">4dp</dimen>
++    <dimen name="radius_small">8dp</dimen>
++    <dimen name="radius_panel">12dp</dimen>
++    <dimen name="radius_card">16dp</dimen>
++    <dimen name="radius_sheet">28dp</dimen>
++    <dimen name="radius_hero">32dp</dimen>
++    <dimen name="radius_pill">999dp</dimen>
++
++    <!-- Tipografi. -->
++    <dimen name="text_size_display">32sp</dimen>
++    <dimen name="line_height_display">40sp</dimen>
++    <dimen name="text_size_title">24sp</dimen>
++    <dimen name="line_height_title">32sp</dimen>
++    <dimen name="text_size_section">17sp</dimen>
++    <dimen name="line_height_section">24sp</dimen>
++    <dimen name="text_size_body">14sp</dimen>
++    <dimen name="line_height_body">21sp</dimen>
++    <dimen name="text_size_body_compact">14sp</dimen>
++    <dimen name="line_height_body_compact">20sp</dimen>
++    <dimen name="text_size_label">14sp</dimen>
++    <dimen name="line_height_label">20sp</dimen>
++    <dimen name="text_size_caption">12sp</dimen>
++    <dimen name="line_height_caption">18sp</dimen>
++    <dimen name="text_size_micro">11sp</dimen>
++    <dimen name="line_height_micro">16sp</dimen>
++    <dimen name="text_size_caption_compact">12sp</dimen>
++    <dimen name="line_height_caption_compact">16sp</dimen>
++    <dimen name="text_size_amount">16sp</dimen>
++    <dimen name="line_height_amount">24sp</dimen>
++    <dimen name="text_size_empty_title">22sp</dimen>
++    <dimen name="line_height_empty_title">28sp</dimen>
++    <dimen name="text_size_counter">28sp</dimen>
++    <dimen name="line_height_counter">36sp</dimen>
++</resources>
