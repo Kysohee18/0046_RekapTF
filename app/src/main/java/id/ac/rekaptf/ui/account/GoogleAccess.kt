@@ -67,6 +67,9 @@ internal fun requestGoogleAccess(
             GoogleAccess.Failed(Message(R.string.google_credential_unreadable))
         } catch (failed: GoogleSignInFailed) {
             GoogleAccess.Failed(Message(R.string.google_failed))
+        } catch (unexpected: Exception) {
+            // Jangan biarkan penjaga ketukan ganda tertahan bila pemilih melempar galat tak terduga.
+            GoogleAccess.Failed(Message(R.string.google_failed))
         }
         onResult(result)
     }
