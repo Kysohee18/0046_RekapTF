@@ -54,16 +54,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import id.ac.rekaptf.R
 import id.ac.rekaptf.data.GoogleIdentity
 import id.ac.rekaptf.ui.components.ErrorText
-import id.ac.rekaptf.ui.components.FormPage
 import id.ac.rekaptf.ui.components.LabeledInput
-import id.ac.rekaptf.ui.components.PageTitle
+import id.ac.rekaptf.ui.components.Message
 import id.ac.rekaptf.ui.components.PrimaryAction
 import id.ac.rekaptf.ui.components.Progress
-import id.ac.rekaptf.ui.components.Message
+import id.ac.rekaptf.ui.components.theme.RekapColor
+import id.ac.rekaptf.ui.components.theme.RekapShape
+import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 
 @Composable
