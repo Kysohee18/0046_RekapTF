@@ -62,7 +62,9 @@ internal data class Income(
         source = json.optionalText("source").ifBlank { MandiriSource },
         status = json.optionalText("status"),
         categoryId = json.optionalText("categoryId"),
-        payerId = json.optionalText("payerId")
+        payerId = json.optionalText("payerId"),
+        walletId = json.optionalText("walletId"),
+        type = json.optString("type", "income"),
     )
 
     fun fields(): JSONObject = JSONObject()
