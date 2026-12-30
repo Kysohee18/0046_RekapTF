@@ -166,11 +166,16 @@ internal fun DirectoryEditorRoute(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.completed) { state.completed?.let(onComplete) }
+    val dirty = rememberSaveable { mutableStateOf(false) }
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    // Back sistem dan tombol Kembali sama: minta keputusan bila ada perubahan belum disimpan.
+    val requestBack = { if (dirty.value && !state.busy && state.completed == null) discarding = true else onBack() }
     BackHandler(enabled = state.completed != null || (state.busy && (creating || state.entry != null))) {}
+    BackHandler(enabled = dirty.value && !state.busy && state.completed == null) { requestBack() }
 
     FormPage {
         ScreenBar(
-            onBack = onBack,
+            onBack = requestBack,
             enabled = state.completed == null && (!state.busy || (!creating && state.entry == null)),
         ) {
             Text(
