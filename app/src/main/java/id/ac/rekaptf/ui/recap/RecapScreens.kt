@@ -75,6 +75,7 @@ import id.ac.rekaptf.ui.components.ForwardGlyph
 import id.ac.rekaptf.ui.components.HeroSummary
 import id.ac.rekaptf.ui.components.InfoPanel
 import id.ac.rekaptf.ui.components.LabeledInput
+import id.ac.rekaptf.ui.components.LedgerRule
 import id.ac.rekaptf.ui.components.Message
 import id.ac.rekaptf.ui.components.PageTitle
 import id.ac.rekaptf.ui.components.PrimaryAction
