@@ -254,8 +254,21 @@ private fun HomeNavigation(
                     scope.launch { snackbar.showSnackbar(context.getString(message)) }
                 }
             }
-            workRoutes(nav, account, home = Home)
+            workRoutes(nav, account, home = Home, onManageAccount = openAccount)
         }
+    }
+    if (addMenuOpen) {
+        AddIncomeSheet(
+            onDismiss = { addMenuOpen = false },
+            onEvidence = {
+                addMenuOpen = false
+                openEvidence()
+            },
+            onManual = {
+                addMenuOpen = false
+                nav.openManualIncome()
+            },
+        )
     }
 }
 
