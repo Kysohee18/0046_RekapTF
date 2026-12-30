@@ -93,8 +93,6 @@ Kolom hash untuk irisan di bawah diisi setelah ada commit pengumpulan yang dioto
 
 Pekerjaan minggu 23–29 November 2026 menyelaraskan tampilan Compose dengan token dan alur layar pada PRD desain RekapTF v1.0. Bukti di bawah adalah pemeriksaan build lokal tanpa APK: `:app:compileDebugKotlin` dan `:app:processDebugResources` lulus pada Gradle 9.4.1 mode `--offline`, serta `go test -buildvcs=false -count=1 ./...` lulus. Uji perangkat, TalkBack, dan tangkapan layar belum dijalankan.
 
-Catatan: hash pada tabel di bawah berasal dari riwayat `main` lokal lama yang tidak dipublikasikan. Padanan yang dipublikasikan: `ddba0e6` (token dan komponen), `d5e26f3` (Beranda), `43b4258` (kerangka bukti, rekap, dan draf).
-
 | Tanggal | Sprint | Fitur | Perubahan | Bukti uji | Hash commit | Status |
 |---|---|---|---|---|---|---|
 | 24 Nov 2026 | 1 | Design system | Token warna, jarak, bentuk, dan ukuran sesuai PRD 5.1–5.4. Tema dipaksa terang agar identitas desain tidak berubah oleh tema sistem. Komponen dasar: bilah layar, panel info, badge status, kartu hero, tile komposisi, pemilih chip, baris metadata, dan tahap pemrosesan. | `:app:compileDebugKotlin` dan `:app:processDebugResources` lulus. Aset Inter belum ada sehingga tipografi memakai fallback sistem dan dicatat sebagai batas. | `11db578` | Commit pengumpulan lokal |
