@@ -75,7 +75,7 @@ internal fun requestGoogleAccess(
     }
 }
 
-/** Tombol sekunder Masuk dengan Google beserta catatan pemakaian akun. */
+/** Tombol utama Masuk dengan Google beserta catatan pemakaian akun. */
 @Composable
 internal fun GoogleSignInAction(
     enabled: Boolean,
