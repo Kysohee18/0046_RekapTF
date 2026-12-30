@@ -141,7 +141,7 @@ private fun DirectoryListScreen(
                         }
                     }
                     if (!state.loading && state.error == null && state.items?.isEmpty() == true) {
-                        Text(stringResource(if (state.query.isBlank()) R.string.directory_empty else R.string.search_empty))
+                        EmptyState(title = stringResource(if (state.query.isBlank()) R.string.directory_empty else R.string.search_empty))
                     }
                 }
             }
