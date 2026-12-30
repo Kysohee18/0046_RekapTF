@@ -281,34 +281,71 @@ internal fun DataAccountScreen(
             )
         }
         PageTitle(stringResource(R.string.shell_data_account))
-        Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
-            Text(business, style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.account_role_line),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column {
+            SectionHeader(stringResource(R.string.account_group_business))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RekapShape.BentoLarge,
+                color = RekapColor.Accent,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            ) {
+                Column(
+                    Modifier.padding(RekapSpacing.Card),
+                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+                ) {
+                    Text(
+                        stringResource(R.string.account_role_line),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
+                    Text(business, style = MaterialTheme.typography.headlineSmall, color = RekapColor.OnPop)
+                }
+            }
+            ActionRow(stringResource(R.string.wallet_title), enabled = !state.busy, onClick = onWallets)
+            Row(
+                Modifier.padding(top = RekapSpacing.Small).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+            ) {
+                ActionRow(
+                    label = stringResource(R.string.work_category),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    accent = RekapColor.Success,
+                    enabled = !state.busy,
+                    onClick = onCategories,
+                )
+                ActionRow(
+                    label = stringResource(R.string.account_payers),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    accent = RekapColor.Pink,
+                    enabled = !state.busy,
+                    onClick = onPayers,
+                )
+            }
+        }
+        Column {
+            SectionHeader(stringResource(R.string.account_group_recap))
+            ActionRow(
+                label = stringResource(R.string.work_saved_recaps),
+                detail = stringResource(R.string.design_saved_recap_note),
+                enabled = !state.busy,
+                onClick = onSavedRecaps,
+            )
+            ActionRow(
+                label = stringResource(R.string.work_open_snapshot),
+                detail = stringResource(R.string.design_snapshot_read_only),
+                enabled = !state.busy,
+                onClick = onSnapshot,
             )
         }
-        InfoPanel(
-            title = stringResource(R.string.account_single_role),
-            body = stringResource(R.string.account_single_role_body),
-        )
-        AccountShortcut(R.string.categories, !state.busy, onCategories)
-        AccountShortcut(R.string.design_payers, !state.busy, onPayers)
-        AccountShortcut(R.string.work_saved_recaps, !state.busy, onSavedRecaps)
-        AccountShortcut(R.string.work_open_snapshot, !state.busy, onSnapshot)
         if (state.busy) Progress()
         state.error?.let { ErrorText(it) }
-        SecondaryAction(onClick = onSignOut, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
-            Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
+        Button(
+            onClick = onSignOut,
+            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Action),
+            enabled = !state.busy,
+            colors = ButtonDefaults.buttonColors(containerColor = RekapColor.DangerSurface, contentColor = RekapColor.Danger),
+        ) {
+            Text(stringResource(R.string.sign_out))
         }
-    }
-}
-
-@Composable
-private fun AccountShortcut(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
-    SecondaryAction(onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Text("→", Modifier.clearAndSetSemantics { })
     }
 }
