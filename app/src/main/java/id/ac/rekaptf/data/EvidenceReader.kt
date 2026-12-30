@@ -290,28 +290,6 @@ internal class EvidenceReader(context: Context) {
         }
     }
 
-    private fun originalImage(uri: Uri): EvidenceUpload {
-        val bytes = try {
-            resolver.openInputStream(uri)?.use { it.readAtMost(4 * 1024 * 1024) }
-                ?: throw EvidenceError(R.string.evidence_read_error)
-        } catch (_: FileLimitExceeded) {
-            throw EvidenceError(R.string.evidence_size_error)
-        } catch (_: IOException) {
-            throw EvidenceError(R.string.evidence_read_error)
-        } catch (_: SecurityException) {
-            throw EvidenceError(R.string.evidence_read_error)
-        }
-        val format = when {
-            bytes.startsWith(JpegSignature) -> "image/jpeg"
-            bytes.startsWith(PngSignature) -> "image/png"
-            else -> throw EvidenceError(R.string.evidence_format_error)
-        }
-        return EvidenceUpload(bytes, format)
-    }
-
-    private fun ByteArray.startsWith(signature: ByteArray): Boolean =
-        size >= signature.size && signature.indices.all { this[it] == signature[it] }
-
     private suspend fun recognize(image: Bitmap): Text = suspendCancellableCoroutine { continuation ->
         if (!continuation.isActive) {
             image.recycle()
