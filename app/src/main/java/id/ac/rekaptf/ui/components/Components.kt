@@ -71,12 +71,15 @@ internal fun PrimaryAction(
         onClick = onClick,
         modifier = modifier.heightIn(min = RekapSize.Action),
         enabled = enabled,
-        shape = MaterialTheme.shapes.small,
+        shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
         ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(
+            horizontal = RekapSpacing.ActionHorizontal,
+            vertical = RekapSpacing.ActionVertical,
+        ),
         content = content,
     )
 }
