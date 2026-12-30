@@ -26,8 +26,16 @@ internal class RekapRepository {
     private val api = RekapApi()
     private val lock = Mutex()
     private var session: Session? = null
+    private val revision = MutableStateFlow(0L)
 
-    /** Masuk atau membuat akun dengan ID token Google yang diverifikasi backend. */
+    /** Sinyal sesi aktif; berubah setelah backend mengonfirmasi mutasi transaksi. */
+    val ledgerRevision = revision.asStateFlow()
+
+    private fun ledgerChanged() {
+        revision.value += 1
+    }
+
+    /** Masuk dengan ID token Google; 409 berarti akun lama perlu penautan berpassword. */
     suspend fun signInWithGoogle(idToken: String): String = lock.withLock {
         val body = JSONObject().put("idToken", idToken)
         val signedIn = Session(api.request("POST", "/v1/auth/google", body = body))
