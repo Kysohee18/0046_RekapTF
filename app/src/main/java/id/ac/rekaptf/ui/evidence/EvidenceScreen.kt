@@ -41,10 +41,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import id.ac.rekaptf.BuildConfig
 import id.ac.rekaptf.R
+import id.ac.rekaptf.data.SupportedEvidenceKind
 import id.ac.rekaptf.data.EvidenceReader
 import id.ac.rekaptf.data.RekapRepository
 import id.ac.rekaptf.ui.components.BadgeTone
