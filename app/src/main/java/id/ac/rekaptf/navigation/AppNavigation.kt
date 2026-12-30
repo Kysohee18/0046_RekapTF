@@ -146,7 +146,7 @@ internal fun RekapApp(account: AccountViewModel = viewModel()) {
 @Composable
 private fun AccountNavigation(modifier: Modifier, account: AccountViewModel) {
     val nav = rememberNavController()
-    NavHost(nav, startDestination = SignIn, modifier = modifier) {
+    RekapNavHost(nav, startDestination = SignIn, modifier = modifier) {
         composable(SignIn) {
             val screenState by account.state.collectAsStateWithLifecycle()
             AccountScreen(
