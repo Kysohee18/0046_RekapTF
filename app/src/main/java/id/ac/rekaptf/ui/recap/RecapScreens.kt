@@ -138,39 +138,67 @@ internal data class RecapExportState(
     val error: Message? = null,
 )
 
-internal class SnapshotExportViewModel : ViewModel() {
+internal class RecapExportViewModel : ViewModel() {
     private var selected: Recap? = null
-    private val status = MutableStateFlow(SnapshotExportState())
+    private var selectedRequest: RecapRequest? = null
+    private val status = MutableStateFlow(RecapExportState())
     val state = status.asStateFlow()
 
-    fun prepare(recap: Recap) {
+    fun prepare(recap: Recap, request: RecapRequest) {
         selected = recap
-        status.value = SnapshotExportState(pending = true)
+        selectedRequest = request
+        status.value = RecapExportState(pending = true)
     }
 
-    fun receive(uri: Uri?, files: SnapshotFiles) {
-        val recap = selected
+    fun abort(@StringRes message: Int) {
         selected = null
+        selectedRequest = null
+        status.value = RecapExportState(error = Message(message))
+    }
+
+    fun receive(uri: Uri?, pdf: RecapPdf, active: () -> Pair<Recap, RecapRequest>?) {
+        val recap = selected
+        val frozen = selectedRequest
+        selected = null
+        selectedRequest = null
         if (uri == null) {
-            status.value = SnapshotExportState()
+            status.value = RecapExportState()
             return
         }
+        // Hasil beku hanya boleh ditulis bila identitasnya sama dengan permintaan aktif saat ini.
         if (recap == null) {
-            status.value = SnapshotExportState(error = Message(R.string.work_snapshot_lost_context))
+            status.value = RecapExportState(error = Message(R.string.work_snapshot_lost_context))
             return
         }
-        status.value = SnapshotExportState(saving = true)
+        val current = active()
+        if (frozen == null || frozen != current?.second || recap != current.first) {
+            status.value = RecapExportState(error = Message(R.string.recap_export_stale))
+            return
+        }
+        status.value = RecapExportState(saving = true)
         viewModelScope.launch {
             status.value = try {
-                files.save(uri, recap)
-                SnapshotExportState(saved = true)
+                pdf.save(uri, recap)
+                RecapExportState(saved = true)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
-                SnapshotExportState(error = error.toMessage(R.string.work_error_snapshot))
+            } catch (_: Exception) {
+                RecapExportState(error = Message(R.string.recap_pdf_save_error))
             }
         }
     }
+}
+
+private object CreateReportPdf : ActivityResultContracts.CreateDocument("application/pdf") {
+    override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
+        super.createIntent(context, input).apply {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                    android.provider.DocumentsContract.buildDocumentUri(
+                        "com.android.externalstorage.documents", "primary:" + android.os.Environment.DIRECTORY_DOWNLOADS,
+                    ))
+            }
+        }
 }
 
 @Composable
