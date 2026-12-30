@@ -243,9 +243,9 @@ internal fun EvidenceRoute(
                         val previewImage = remember(preview) { preview.asImageBitmap() }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RekapShape.Square,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, RekapColor.Outline),
+                            shape = RekapShape.TransactionCard,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Outline),
                         ) {
                             Column(Modifier.padding(RekapSpacing.Small)) {
                                 Image(
