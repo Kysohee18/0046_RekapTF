@@ -439,7 +439,7 @@ private fun IncomeForm(
     val enabled = !state.busy && !converted
     val initialAmount = item.amount.takeIf { it != 0L }?.toString().orEmpty()
     val dirty = !converted && (amount != initialAmount || date != item.paidOn || payerName != item.payerName ||
-        reference != item.reference || note != item.note || category != item.categoryId || payer != item.payerId)
+        reference != item.reference || note != item.note || category != item.categoryId || payer != item.payerId || wallet != originalWallet)
     val requestBack = { if (dirty) discarding = true else onBack() }
     BackHandler(enabled = dirty && !state.busy, onBack = requestBack)
     ScreenBar(onBack = requestBack, enabled = !state.busy) {
