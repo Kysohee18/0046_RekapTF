@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.ac.rekaptf.R
+import id.ac.rekaptf.data.validField
 import id.ac.rekaptf.data.Directory
 import id.ac.rekaptf.data.DirectoryEntry
 import id.ac.rekaptf.data.RekapRepository
