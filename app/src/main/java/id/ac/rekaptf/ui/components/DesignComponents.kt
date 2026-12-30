@@ -112,7 +112,7 @@ internal fun InfoPanel(
     if (onClick == null) {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            shape = RekapShape.Square,
+            shape = RekapShape.TransactionCard,
             color = RekapColor.InfoSurface,
             contentColor = RekapColor.Ink,
             content = content,
