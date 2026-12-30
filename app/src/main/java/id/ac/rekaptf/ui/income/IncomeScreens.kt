@@ -227,6 +227,10 @@ internal fun IncomeEditorRoute(
     id: String,
     onExpired: () -> Unit,
     onBack: () -> Unit,
+    creatingManual: Boolean = false,
+    onManual: () -> Unit,
+    onReselect: () -> Unit,
+    onDeleted: () -> Unit,
     onConfirmed: (String) -> Unit,
 ) {
     val model = workModel(onExpired)
