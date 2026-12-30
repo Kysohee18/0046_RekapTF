@@ -105,45 +105,40 @@ internal fun HomeScreen(
     onManage: () -> Unit,
 ) {
     FormPage {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PageTitle(stringResource(R.string.home), Modifier.weight(1f))
-            TextButton(onClick = onManage) {
-                Text(stringResource(R.string.shell_data_account))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+        HomeHeader(business, onManage)
+        MonthlySummary(summary, onRetrySummary, onRecap)
+        ActionRow(stringResource(R.string.wallet_title), detail = stringResource(R.string.wallet_hint), accent = RekapColor.Sky, onClick = onWallets)
+        CategoryComposition(summary)
+        DraftsPanel(summary, onDrafts)
+        RecentTransactions(summary, onTransactions, onOpenIncome)
+    }
+}
+
+/** Header Beranda: identitas usaha di kiri, akses Data dan akun tetap satu tujuan. */
+@Composable
+private fun HomeHeader(business: String, onManage: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
             Text(
-                stringResource(R.string.home_welcome),
-                style = MaterialTheme.typography.bodySmall,
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(business, style = MaterialTheme.typography.titleMedium)
-        }
-        MonthlySummary(summary, onRetrySummary, onRecap)
-        CategoryComposition(summary, onRecap)
-        PrimaryAction(onClick = onEvidence, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_add_evidence), Modifier.weight(1f))
-            Text("→", Modifier.clearAndSetSemantics { })
-        }
-        DraftsPanel(summary, onDrafts)
-        val data = summary.value as? HomeData
-        SectionHeader(
-            title = stringResource(R.string.home_latest),
-            actionLabel = stringResource(R.string.home_all),
-            onAction = onTransactions,
-        )
-        when {
-            summary.error != null -> Unit
-            data == null -> Unit
-            data.recent.isEmpty() -> EmptyState(
-                title = stringResource(R.string.home_latest_empty),
-                body = stringResource(R.string.home_latest_empty_body),
-                actionLabel = stringResource(R.string.home_add_evidence),
-                onAction = onEvidence,
+            Text(
+                business,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            else -> data.recent.forEach { income ->
-                IncomeCard(income) { onOpenIncome(income.id) }
-            }
+        }
+        TextButton(onClick = onManage) {
+            Text(stringResource(R.string.shell_data_account))
         }
     }
 }
