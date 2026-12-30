@@ -573,6 +573,7 @@ private fun IncomeForm(
             note = note,
             categoryId = category,
             payerId = payer,
+            walletId = wallet,
         )
     }
     if (!converted) {
