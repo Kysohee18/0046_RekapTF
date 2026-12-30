@@ -543,8 +543,21 @@ private fun IncomeForm(
     error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 
     fun fields(confirm: Boolean): Income? {
-        val parsedAmount = amount.toLongOrNull() ?: if (amount.isBlank() && drafts && !confirm) 0L else null
-        if (parsedAmount == null || ((confirm || !drafts) && parsedAmount <= 0L)) {
+        val parsedAmount = validAmount(amount, allowMissing = drafts && !confirm)
+        if ((category.isNotBlank() && data.categories.none { it.id == category }) ||
+            (payer.isNotBlank() && data.payers.none { it.id == payer })) {
+            error = R.string.work_unavailable_link
+            return null
+        }
+        if (choices.none { it.id == wallet && wallet.isNotBlank() }) {
+            error = R.string.wallet_invalid
+            return null
+        }
+        if (!payerName.validField(120) || !reference.validField(120) || !note.validField(1000)) {
+            error = R.string.form_length_error
+            return null
+        }
+        if (parsedAmount == null) {
             error = R.string.work_invalid_amount
             return null
         }
