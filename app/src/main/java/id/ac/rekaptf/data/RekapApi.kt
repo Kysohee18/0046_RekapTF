@@ -100,9 +100,11 @@ internal class RekapApi {
     }
 }
 
-/** Kode error backend yang dipakai untuk memandu alur penautan akun Google. */
+/** Kode kegagalan yang dikirim backend; harus sama dengan `catatan` di backend/main.go. */
 internal object ApiCode {
+    const val GoogleNotConfigured = "google_not_configured"
     const val GoogleTokenInvalid = "google_token_invalid"
+    const val GoogleUnavailable = "google_unavailable"
     const val GoogleInputInvalid = "google_input_invalid"
     const val GoogleEmailTaken = "email_registered"
     const val CredentialsInvalid = "credentials_invalid"
