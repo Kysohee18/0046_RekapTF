@@ -256,10 +256,11 @@ internal fun IncomeEditorRoute(
     LaunchedEffect(id, drafts) {
         if (state.value == null && !state.loading) load()
     }
+    var deleted by remember { mutableStateOf(false) }
     WorkOutcomeEffect(model) { result ->
         when (result) {
             is WorkOutcome.Confirmed -> onConfirmed(result.id)
-            WorkOutcome.Back -> onBack()
+            WorkOutcome.Back -> if (deleted) onDeleted() else onBack()
             is WorkOutcome.Draft -> Unit
         }
     }
