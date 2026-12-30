@@ -88,10 +88,8 @@ import id.ac.rekaptf.ui.components.WorkOutcome
 import id.ac.rekaptf.ui.components.WorkOutcomeEffect
 import id.ac.rekaptf.ui.components.WorkState
 import id.ac.rekaptf.ui.components.WorkViewModel
-import id.ac.rekaptf.ui.components.toMessage
 import id.ac.rekaptf.ui.components.workModel
-import id.ac.rekaptf.ui.components.theme.RekapColor
-import id.ac.rekaptf.ui.components.theme.RekapShape
+import id.ac.rekaptf.ui.components.ChipSelector
 import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import id.ac.rekaptf.ui.income.IncomeCard
