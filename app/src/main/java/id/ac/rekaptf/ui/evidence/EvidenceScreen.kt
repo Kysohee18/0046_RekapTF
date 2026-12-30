@@ -170,9 +170,11 @@ internal fun EvidenceRoute(
             stringResource(
                 when {
                     unsupported -> R.string.evidence_unsupported_title
-                    unreadable -> R.string.evidence_unreadable_title
+                    unreadable || noText -> R.string.evidence_unreadable_title
                     state.busy -> R.string.work_evidence
-                    selected != null -> R.string.design_evidence_preview
+                    batchState.started && !batchState.busy -> R.string.evidence_results_title
+                    batchState.busy -> R.string.design_evidence_processing
+                    selected != null || batchState.items.isNotEmpty() -> R.string.design_evidence_preview
                     else -> R.string.work_evidence
                 },
             ),
