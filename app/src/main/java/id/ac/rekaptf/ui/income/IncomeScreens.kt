@@ -86,153 +86,107 @@ internal fun IncomeListRoute(
     onExpired: () -> Unit,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onAddEvidence: (() -> Unit)? = null,
+    businessName: String = "",
+    onManage: (() -> Unit)? = null,
+    initialWallet: String = "",
 ) {
     val model = workModel(onExpired)
-    val state by model.state.collectAsStateWithLifecycle()
+    var wallet by rememberSaveable(initialWallet) { mutableStateOf(initialWallet) }
     var input by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(DraftFilter.All) }
+    // Filter periode untuk transaksi; draf tidak memfilter tanggal.
+    var appliedPeriodKey by rememberSaveable { mutableStateOf(Period.CUSTOM.key) }
+    var appliedFrom by rememberSaveable { mutableStateOf("") }
+    var appliedTo by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
-    val load = { model.load(R.string.work_error_load) { repository.listIncome(drafts, query) } }
+    val appliedRange: () -> DateRange? = {
+        if (!drafts && appliedFrom.isNotBlank() && appliedTo.isNotBlank() && DateRange(appliedFrom, appliedTo).valid) {
+            DateRange(appliedFrom, appliedTo)
+        } else {
+            null
+        }
+    }
+    val load = {
+        val term = query
+        val range = appliedRange()
+        val key = Triple(term, range, repository.ledgerRevision.value)
+        model.loadTab(R.string.work_error_load, key) {
+            val rows = repository.listIncome(drafts, term, range)
+            val wallets = if (drafts) emptyList() else repository.wallets()
+            val names = wallets.associate { it.id to it.name }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                LedgerList(if (drafts) rows else rows.filter { it.type != "expense" }
+                    .map { it.copy(walletName = names[it.walletId].orEmpty()) }, wallets)
+            }
+        }
+    }
     val search = {
         focus.clearFocus()
-        val term = input.trim()
-        query = term
-        model.load(R.string.work_error_load) { repository.listIncome(drafts, term) }
+        query = input.trim()
+        load()
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
-    val entries = (state.value as? List<Income>).orEmpty()
-    val visible = entries.filter { income ->
-        !drafts || filter == DraftFilter.All || income.status != "converted"
+    val state = model.tabContentOnResume(load)
+    val data = state.value as? LedgerList
+    val entries = remember(data, wallet) { data?.rows.orEmpty().forWallet(wallet) }
+    if (drafts) {
+        DraftListScreen(
+            business = businessName,
+            state = state,
+            input = input,
+            onInput = { input = it },
+            query = query,
+            onSearch = search,
+            onClearSearch = {
+                val hadQuery = query.isNotEmpty()
+                input = ""
+                query = ""
+                if (hadQuery) load()
+            },
+            filter = filter,
+            onFilter = { filter = it },
+            entries = entries,
+            onRetry = load,
+            onOpen = onOpen,
+            onManage = onManage,
+        )
+        return
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(RekapSpacing.Page),
-            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
-        ) {
-            item(key = "header") {
-                Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
-                    ScreenBar(onBack = onBack) {
-                        Text(
-                            stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    PageTitle(stringResource(if (drafts) R.string.work_drafts else R.string.design_income_title))
-                    if (onAddEvidence != null) {
-                        PrimaryAction(onClick = onAddEvidence, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.design_evidence_select), Modifier.weight(1f))
-                            ForwardGlyph()
-                        }
-                    }
-                    LabeledInput(
-                        value = input,
-                        onValueChange = { input = it },
-                        label = stringResource(R.string.work_search),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { search() }),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
-                        TextButton(onClick = search) { Text(stringResource(R.string.search)) }
-                        if (query.isNotEmpty()) {
-                            TextButton(onClick = {
-                                input = ""
-                                query = ""
-                                load()
-                            }) { Text(stringResource(R.string.income_clear_filter)) }
-                        }
-                    }
-                    if (drafts) {
-                        ChipSelector(
-                            options = DraftFilter.entries,
-                            selected = filter,
-                            label = { option ->
-                                stringResource(
-                                    if (option == DraftFilter.All) R.string.income_filter_all
-                                    else R.string.income_filter_review,
-                                )
-                            },
-                            onSelect = { filter = it },
-                        )
-                    }
-                    WorkFeedback(state, retry = load)
-                    if (state.error == null && state.loading.not() && entries.isNotEmpty()) {
-                        FilterSummary(visible)
-                    }
-                    when {
-                        state.error != null -> Unit
-                        state.loading -> Unit
-                        visible.isEmpty() -> when {
-                            query.isNotEmpty() -> EmptyState(
-                                title = stringResource(R.string.search_empty),
-                                body = stringResource(R.string.income_search_empty_body),
-                            )
-                            drafts -> EmptyState(
-                                title = stringResource(R.string.work_empty_drafts),
-                                body = stringResource(R.string.income_drafts_empty_body),
-                                actionLabel = onAddEvidence?.let { stringResource(R.string.design_evidence_select) },
-                                onAction = onAddEvidence,
-                            )
-                            else -> EmptyState(
-                                title = stringResource(R.string.work_empty_transactions),
-                                body = stringResource(R.string.income_group_empty),
-                            )
-                        }
-                    }
-                }
-            }
-            visible.groupBy { it.paidOn }.forEach { (date, items) ->
-                item(key = "date-$date") {
-                    Column(Modifier.padding(top = RekapSpacing.Tight)) {
-                        Text(
-                            if (date.isBlank()) stringResource(R.string.work_none) else displayDate(date),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        HairLine(Modifier.padding(top = RekapSpacing.Micro))
-                    }
-                }
-                items(items = items, key = { it.id }, contentType = { "income" }) { income ->
-                    IncomeCard(income, draft = drafts) { onOpen(income.id) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSummary(items: List<Income>) {
-    val total = items.sumOf { it.amount }
-    Row(
-        Modifier.fillMaxWidth().padding(top = RekapSpacing.Micro),
-        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.income_list_total),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(money(total), style = MaterialTheme.typography.titleLarge)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.income_count_label),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.income_list_count, items.size),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
-    }
+    TransactionListScreen(
+        wallets = data?.wallets.orEmpty(),
+        selectedWallet = wallet,
+        onWallet = { wallet = it },
+        historyBack = if (initialWallet.isEmpty()) null else onBack,
+        state = state,
+        input = input,
+        onInput = { input = it },
+        query = query,
+        onSearch = search,
+        onClearSearch = {
+            val hadQuery = query.isNotEmpty()
+            input = ""
+            query = ""
+            if (hadQuery) load()
+        },
+        appliedPeriod = Period.fromKey(appliedPeriodKey),
+        appliedRange = appliedRange(),
+        onApplyPeriod = { option, range ->
+            appliedPeriodKey = option.key
+            appliedFrom = range.from
+            appliedTo = range.to
+            load()
+        },
+        onClearPeriod = {
+            appliedPeriodKey = Period.CUSTOM.key
+            appliedFrom = ""
+            appliedTo = ""
+            load()
+        },
+        entries = entries,
+        onRetry = load,
+        onOpen = onOpen,
+    )
 }
 
 @Composable
