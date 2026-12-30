@@ -110,4 +110,5 @@ internal object ApiCode {
     const val CredentialsInvalid = "credentials_invalid"
     const val GoogleEmailMismatch = "google_email_mismatch"
     const val GoogleAlreadyLinked = "google_already_linked"
+    const val BusinessNameInvalid = "business_name_invalid"
 }
