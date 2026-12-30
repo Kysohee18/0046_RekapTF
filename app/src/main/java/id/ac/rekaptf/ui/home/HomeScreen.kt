@@ -203,6 +203,7 @@ private fun CategoryComposition(summary: WorkState) {
     }
 }
 
+/** Ringkasan draf: jumlah yang belum masuk rekap dan tautan ke tab Draf. */
 @Composable
 private fun DraftsPanel(summary: WorkState, onDrafts: () -> Unit) {
     val data = summary.value as? HomeData ?: return
