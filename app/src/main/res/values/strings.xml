@@ -1,33 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- Teks inti -->
     <string name="app_name">RekapTF</string>
     <string name="sign_in">Masuk</string>
-    <string name="register">Daftar</string>
-    <string name="create_account">Buat akun UMKM</string>
-    <string name="back_to_sign_in">Kembali ke Masuk</string>
     <string name="sign_out">Keluar akun</string>
-    <string name="business_name">Nama usaha</string>
-    <string name="email">Email</string>
-    <string name="password">Kata sandi</string>
-    <string name="confirm_password">Konfirmasi kata sandi</string>
-    <string name="password_hint">Minimal 8 karakter</string>
     <string name="show_password">Tampilkan</string>
     <string name="hide_password">Sembunyikan</string>
     <string name="show_password_label">Tampilkan kata sandi</string>
     <string name="hide_password_label">Sembunyikan kata sandi</string>
     <string name="home">Beranda</string>
     <string name="home_evidence">Pilih bukti transfer</string>
-    <string name="home_drafts">Draf bukti</string>
+    <string name="home_drafts">Draf perlu ditinjau</string>
     <string name="home_transactions">Riwayat pemasukan</string>
-    <string name="home_recap">Rekap pemasukan</string>
+    <string name="home_recap">Lihat rekap</string>
     <string name="home_manage">Kelola data usaha</string>
     <string name="active_business">Akun usaha %1$s</string>
-    <string name="error_business_name">Isi nama usaha.</string>
-    <string name="error_email_required">Isi alamat email.</string>
-    <string name="error_password_length">Kata sandi perlu memuat minimal 8 karakter.</string>
     <string name="error_password_required">Isi kata sandi.</string>
-    <string name="error_password_confirmation">Konfirmasi kata sandi belum cocok.</string>
-    <string name="error_sign_in">Gagal masuk. Periksa isian dan coba lagi.</string>
     <string name="logout_revoke_unverified">Anda sudah keluar dari perangkat ini. Pencabutan sesi di server belum terkonfirmasi.</string>
     <string name="error_network">Koneksi ke API gagal. Periksa jaringan lalu coba lagi.</string>
     <string name="error_api_config">Alamat API untuk build ini belum valid.</string>
