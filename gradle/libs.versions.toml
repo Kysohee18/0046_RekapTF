@@ -7,16 +7,16 @@ lifecycle = "2.9.4"
 navigation = "2.9.5"
 mlkitText = "16.0.1"
 desugarJdk = "2.1.5"
-credentials = "1.5.0"
+credentials = "1.6.0"
 googleid = "1.1.1"
 junit = "4.13.2"
-coroutines = "1.10.2"
+coroutinesTest = "1.9.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-ui = { module = "androidx.compose.ui:ui" }
-compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-material3 = { module = "androidx.compose.material3:material3", version = "1.5.0" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
