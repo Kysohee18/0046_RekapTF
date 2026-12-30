@@ -84,7 +84,7 @@ internal suspend fun loadHome(
         }
         .sortedByDescending { it.amount }
         .take(2)
-    return HomeData(
+    HomeData(
         recap = recap,
         categories = categories,
         recent = recap.items.sortedByDescending { it.paidOn }.take(3),
