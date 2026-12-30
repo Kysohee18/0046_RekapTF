@@ -137,7 +137,9 @@ internal fun RekapApp(account: AccountViewModel = viewModel()) {
             AccountNavigation(Modifier.padding(padding).consumeWindowInsets(padding), account)
         }
     } else {
-        HomeNavigation(business, account, snackbar)
+        CompositionLocalProvider(LocalViewModelStoreOwner provides account.sessionScreens) {
+            HomeNavigation(business, account, snackbar)
+        }
     }
 }
 
