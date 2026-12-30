@@ -155,35 +155,44 @@ internal class EvidenceReader(context: Context) {
         } else {
             "Bukti transfer Livin’"
         }
-        return repository.extractField(crop, "image/png", field, context).opt(field)
+        val response = repository.extractField(crop, "image/png", field, context)
+        return recoveredValue(field, response.optString("field"), response.opt("value"))
     }
 
-    private fun cropField(uri: Uri, text: Text, field: String): ByteArray? {
-        val image = decode(uri, maxSide = 4096, maxPixels = 2_500_000L)
+    private fun cropField(uri: Uri, sample: Int, text: Text, field: String): ByteArray? {
+        val labels = if (field == "amount") {
+            Regex("""(?i)\b(?:nominal(?:\s+transfer)?|jumlah(?:\s+(?:transfer|bayar))?|grand\s+total|total\s+(?:bayar|pembayaran|belanja|transfer|transaksi))\b""")
+        } else {
+            Regex("""(?i)\b(?:tanggal|waktu)\b""")
+        }
+        val plainTotalPattern = Regex("""(?i)^\s*total\s*[:\-]?\s*$""")
+        val matches = mutableListOf<Rect>()
+        val plainTotals = mutableListOf<Rect>()
+        for (block in text.textBlocks) for ((index, line) in block.lines.withIndex()) {
+            val explicit = labels.containsMatchIn(line.text)
+            val plainTotal = field == "amount" && plainTotalPattern.matches(line.text)
+            if (!explicit && !plainTotal) continue
+            val box = Rect(line.boundingBox ?: continue)
+            // OCR often separates the right-aligned amount from its label.
+            val pad = box.height().coerceAtLeast(8)
+            if (line.text.none(Char::isDigit)) {
+                block.lines.getOrNull(index + 1)?.boundingBox?.takeIf { it.top - box.bottom < pad }
+                    ?.let { box.union(it) }
+            }
+            if (explicit) matches += box else plainTotals += box
+        }
+        // Several candidate fields are ambiguous. Never merge distant regions
+        // into a large upload; let the user correct or reselect the evidence.
+        val candidates = if (matches.isEmpty()) plainTotals else matches
+        if (candidates.size != 1) return null
+        if (field == "amount" && kindHasFeeWithoutPrincipal(text.text)) return null
+        val area = candidates.single()
+        val image = decode(uri, sample)
         try {
-            val labels = if (field == "amount") {
-                Regex("""(?i)\b(?:nominal(?:\s+transfer)?|jumlah(?:\s+(?:transfer|bayar))?|grand\s+total|total\s+(?:bayar|pembayaran|belanja|transfer|transaksi))\b""")
-            } else {
-                Regex("""(?i)\b(?:tanggal|waktu)\b""")
-            }
-            val matches = mutableListOf<Rect>()
-            val plainTotals = mutableListOf<Rect>()
-            for (block in text.textBlocks) for ((index, line) in block.lines.withIndex()) {
-                val explicit = labels.containsMatchIn(line.text)
-                val plainTotal = field == "amount" && Regex("""(?i)^\s*total\s*[:\-]?\s*$""").matches(line.text)
-                if (!explicit && !plainTotal) continue
-                val box = Rect(line.boundingBox ?: continue)
-                block.lines.getOrNull(index + 1)?.boundingBox?.let { box.union(it) }
-                if (explicit) matches += box else plainTotals += box
-            }
-            // Several candidate fields are ambiguous. Never merge distant regions
-            // into a large upload; let the user correct or reselect the evidence.
-            val candidates = if (matches.isEmpty()) plainTotals else matches
-            if (candidates.size != 1) return null
-            val area = candidates.single()
+            area.right = image.width
             area.inset(-8, -8)
-            area.intersect(0, 0, image.width, image.height)
-            if (area.width() < 15 || area.height() < 15) return null
+            if (!area.intersect(0, 0, image.width, image.height)) return null
+            if (area.width() < 15 || area.height() < 15 || area.height() > image.height / 3) return null
             val crop = Bitmap.createBitmap(image, area.left, area.top, area.width(), area.height())
             return try {
                 ByteArrayOutputStream().use { output ->
