@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Jarak antarbagian. -->
+    <dimen name="spacing_text_gap">2dp</dimen>
+    <dimen name="spacing_micro">4dp</dimen>
+    <dimen name="spacing_meta">6dp</dimen>
+    <dimen name="spacing_field_gap">6dp</dimen>
+    <dimen name="spacing_small">8dp</dimen>
+    <dimen name="spacing_badge_horizontal">10dp</dimen>
+    <dimen name="spacing_tight">12dp</dimen>
+    <dimen name="spacing_card">16dp</dimen>
+    <dimen name="spacing_page">16dp</dimen>
+    <dimen name="spacing_section">24dp</dimen>
+    <dimen name="spacing_auth">24dp</dimen>
+    <dimen name="spacing_page_vertical">32dp</dimen>
+    <dimen name="spacing_action_horizontal">16dp</dimen>
+    <dimen name="spacing_action_vertical">12dp</dimen>
+    <dimen name="spacing_badge_vertical">4dp</dimen>
+    <dimen name="spacing_sheet_horizontal">24dp</dimen>
+    <dimen name="spacing_sheet_vertical">24dp</dimen>
+
+    <!-- Target sentuh, baris, dan lebar konten. -->
+    <dimen name="size_sign_in_width">380dp</dimen>
+    <dimen name="size_loading_container">56dp</dimen>
+    <dimen name="size_touch_target">48dp</dimen>
+    <dimen name="size_compact_touch">40dp</dimen>
+    <dimen name="size_action_min">54dp</dimen>
+    <dimen name="size_input_min">50dp</dimen>
+    <dimen name="size_transaction_row">68dp</dimen>
+    <dimen name="size_draft_row">72dp</dimen>
+    <dimen name="size_content_width">345dp</dimen>
+    <dimen name="size_content_max_width">600dp</dimen>
+    <dimen name="size_preview_max_height">360dp</dimen>
+    <dimen name="size_empty_text_max_width">280dp</dimen>
+    <dimen name="size_draft_row_tall">80dp</dimen>
+    <dimen name="size_indicator">20dp</dimen>
+    <dimen name="size_progress_stroke">2dp</dimen>
+    <dimen name="stroke_hairline">1dp</dimen>
+    <dimen name="stroke_glyph_regular">2dp</dimen>
+    <dimen name="stroke_glyph_thin">1.7dp</dimen>
+    <dimen name="size_thumb_width">48dp</dimen>
+    <dimen name="size_thumb_height">56dp</dimen>
+    <dimen name="size_skeleton_title_height">16dp</dimen>
+    <dimen name="size_skeleton_meta_height">12dp</dimen>
+    <dimen name="draft_skeleton_title_first_width">128dp</dimen>
+    <dimen name="draft_skeleton_title_mid_width">160dp</dimen>
+    <dimen name="draft_skeleton_title_last_width">112dp</dimen>
+    <dimen name="draft_skeleton_meta_first_width">96dp</dimen>
+    <dimen name="draft_skeleton_meta_mid_width">112dp</dimen>
+    <dimen name="draft_skeleton_meta_last_width">80dp</dimen>
+
+    <!-- Ukuran ikon. -->
+    <dimen name="icon_size_micro">14dp</dimen>
+    <dimen name="icon_size_compact">18dp</dimen>
+    <dimen name="icon_size_small">20dp</dimen>
+    <dimen name="icon_size_medium">22dp</dimen>
+    <dimen name="icon_size_large">24dp</dimen>
+    <dimen name="icon_size_hero">32dp</dimen>
+    <dimen name="icon_size_badge">40dp</dimen>
+    <dimen name="icon_size_empty">64dp</dimen>
+
+    <!-- Radius. -->
+    <dimen name="radius_bento_large">26dp</dimen>
+    <dimen name="radius_square">4dp</dimen>
+    <dimen name="radius_small">8dp</dimen>
+    <dimen name="radius_panel">16dp</dimen>
+    <dimen name="radius_card">22dp</dimen>
+    <dimen name="radius_sheet">28dp</dimen>
+    <dimen name="radius_hero">28dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
+
+    <!-- Tipografi. -->
+    <dimen name="text_size_display">32sp</dimen>
+    <dimen name="line_height_display">38sp</dimen>
+    <dimen name="text_size_title">24sp</dimen>
+    <dimen name="line_height_title">32sp</dimen>
+    <dimen name="text_size_section">16sp</dimen>
+    <dimen name="line_height_section">24sp</dimen>
+    <dimen name="text_size_body">14sp</dimen>
+    <dimen name="line_height_body">20sp</dimen>
+    <dimen name="text_size_body_compact">14sp</dimen>
+    <dimen name="line_height_body_compact">20sp</dimen>
+    <dimen name="text_size_label">14sp</dimen>
+    <dimen name="line_height_label">20sp</dimen>
+    <dimen name="text_size_caption">12sp</dimen>
+    <dimen name="line_height_caption">18sp</dimen>
+    <dimen name="text_size_micro">11sp</dimen>
+    <dimen name="line_height_micro">16sp</dimen>
+    <dimen name="text_size_caption_compact">12sp</dimen>
+    <dimen name="line_height_caption_compact">16sp</dimen>
+    <dimen name="text_size_amount">16sp</dimen>
+    <dimen name="line_height_amount">24sp</dimen>
+    <dimen name="text_size_empty_title">22sp</dimen>
+    <dimen name="line_height_empty_title">28sp</dimen>
+    <dimen name="text_size_counter">28sp</dimen>
+    <dimen name="line_height_counter">36sp</dimen>
+    <dimen name="ledger_min_height">620dp</dimen>
+</resources>
