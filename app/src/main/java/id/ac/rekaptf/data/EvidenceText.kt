@@ -264,7 +264,7 @@ internal fun parseEvidenceFields(text: String): EvidenceFields {
     for (line in text.lineSequence()) {
         when {
             line.startsWith("Nominal: ") || line.startsWith("Total Bayar: ") -> line.substringAfter(": ")
-                .filter(Char::isDigit).toLongOrNull()?.takeIf { it > 0 }?.let { amount = it }
+                .let(::parseWholeRupiah)?.let { amount = it }
             line.startsWith("Tanggal: ") -> toIsoEvidenceDate(line.removePrefix("Tanggal: ").trim())?.let { paidOn = it }
             line.startsWith("Pengirim: ") -> payerName = line.removePrefix("Pengirim: ").trim().take(120)
             line.startsWith("Referensi: ") -> reference = line.removePrefix("Referensi: ").trim().take(80)
