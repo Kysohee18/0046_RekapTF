@@ -765,53 +765,29 @@ internal fun RangeFields(
     onPeriod: (Period) -> Unit,
     onRange: (DateRange) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
-        for (option in Period.entries) {
-            FilterChip(
-                selected = option == period,
-                onClick = { onPeriod(option) },
-                enabled = enabled,
-                modifier = Modifier.heightIn(min = RekapSize.Touch),
-                label = { Text(stringResource(option.label)) },
-                shape = RekapShape.Square,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = RekapColor.Ink,
-                    selectedContainerColor = RekapColor.Accent,
-                    selectedLabelColor = RekapColor.Ink,
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = enabled,
-                    selected = option == period,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    selectedBorderColor = MaterialTheme.colorScheme.outline,
-                ),
-            )
-        }
-    }
+    ChipSelector(
+        options = Period.entries,
+        selected = period,
+        enabled = enabled,
+        label = { stringResource(it.label) },
+        onSelect = onPeriod,
+    )
     if (period == Period.CUSTOM) {
-        DateInput(R.string.work_date_from, range.from, enabled) { onRange(range.copy(from = it)) }
-        DateInput(R.string.work_date_to, range.to, enabled) { onRange(range.copy(to = it)) }
+        DatePickerField(stringResource(R.string.work_date_from), range.from, enabled) {
+            onRange(range.copy(from = it))
+        }
+        DatePickerField(stringResource(R.string.work_date_to), range.to, enabled) {
+            onRange(range.copy(to = it))
+        }
     } else {
         var anchor by rememberSaveable(period.key) { mutableStateOf(range.from) }
-        val shown = if (parseDate(anchor)?.let(period::range) == range || parseDate(anchor) == null) anchor else range.from
-        DateInput(R.string.work_anchor_date, shown, enabled) { value ->
+        val shown = remember(anchor, period, range) {
+            val date = parseDate(anchor)
+            if (date == null || period.range(date) == range) anchor else range.from
+        }
+        DatePickerField(stringResource(R.string.work_anchor_date), shown, enabled) { value ->
             anchor = value
-            val parsed = parseDate(value)
-            onRange(if (parsed == null) DateRange(value, value) else period.range(parsed))
+            parseDate(value)?.let { onRange(period.range(it)) }
         }
     }
-}
-
-@Composable
-private fun DateInput(label: Int, value: String, enabled: Boolean, onChange: (String) -> Unit) {
-    LabeledInput(
-        value = value,
-        onValueChange = { onChange(it.take(10)) },
-        label = stringResource(label),
-        modifier = Modifier.fillMaxWidth(),
-        enabled = enabled,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-    )
 }
