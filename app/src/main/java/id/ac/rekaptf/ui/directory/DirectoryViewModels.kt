@@ -93,6 +93,10 @@ internal class DirectoryEditorViewModel(
             _state.update { it.copy(error = Message(R.string.error_entry_name)) }
             return
         }
+        if (!name.trim().validField(120) || !note.validField(1000)) {
+            _state.update { it.copy(error = Message(R.string.form_length_error)) }
+            return
+        }
         perform(R.string.error_entry_save) {
             repository.save(directory, id, name, note)
             _state.value.copy(completed = R.string.entry_saved)
