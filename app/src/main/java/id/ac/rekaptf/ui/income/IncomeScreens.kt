@@ -415,9 +415,13 @@ private fun IncomeForm(
     state: WorkState,
     model: WorkViewModel,
     repository: RekapRepository,
+    creatingManual: Boolean = false,
     onBack: () -> Unit,
 ) {
     val item = data.income
+    val manualRequestId = rememberSaveable(item.id) {
+        if (creatingManual) java.util.UUID.randomUUID().toString().replace("-", "") else ""
+    }
     var amount by rememberSaveable(item.id) { mutableStateOf(item.amount.takeIf { it != 0L }?.toString().orEmpty()) }
     var date by rememberSaveable(item.id) { mutableStateOf(item.paidOn) }
     var payerName by rememberSaveable(item.id) { mutableStateOf(item.payerName) }
