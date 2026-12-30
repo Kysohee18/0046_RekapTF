@@ -517,7 +517,11 @@ internal fun SnapshotRoute(onBack: () -> Unit) {
                 )
                 SecondaryAction(enabled = !state.loading, modifier = Modifier.fillMaxWidth(), onClick = {
                     open.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
-                }) { Text(stringResource(R.string.work_snapshot_choose)) }
+                }) { Text(stringResource(R.string.recap_pdf_open_json)) }
+                SecondaryAction(enabled = !state.loading, modifier = Modifier.fillMaxWidth(), onClick = {
+                    openPdf.launch(arrayOf("application/pdf"))
+                }) { Text(stringResource(R.string.recap_pdf_open)) }
+                if (pdfError) ErrorText(Message(R.string.recap_pdf_open_error))
                 WorkFeedback(state)
             }
         }
