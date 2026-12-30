@@ -1,0 +1,252 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+index 0c15836..15cb4ff 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+@@ -4,10 +4,12 @@ import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.widthIn
+@@ -88,55 +90,72 @@ internal fun AccountScreen(
+         }
+     }
+ 
++    val linkPrompt = state.linkPrompt
++    // Footer Google hanya untuk layar Masuk normal; link, loading, dan sesi berakhir punya CTA sendiri.
++    val showGoogleFooter = !state.busy && !sessionExpired && linkPrompt == null
++
+     Column(
+-        modifier = Modifier.fillMaxSize()
+-            .verticalScroll(rememberScrollState())
+-            .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Page),
+-        horizontalAlignment = Alignment.CenterHorizontally,
++        modifier = Modifier.fillMaxSize().padding(horizontal = RekapSpacing.Page),
+     ) {
+-        Column(
+-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+-            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
+-        ) {
+-            when {
+-                state.busy && state.linkPrompt == null -> MasukLoadingState()
+-                sessionExpired -> MasukSessionExpiredState(
+-                    enabled = !googleRequesting,
+-                    onSignIn = signIn,
+-                )
+-                else -> {
+-                    MasukHero()
+-                    val linkPrompt = state.linkPrompt
+-                    if (linkPrompt != null) {
+-                        MasukLinkPanel(
+-                            email = linkPrompt.email,
+-                            linkPassword = linkPassword,
+-                            onLinkPasswordChange = {
+-                                linkPassword = it
+-                                onEdit()
+-                            },
+-                            showPassword = showPassword,
+-                            onTogglePassword = { showPassword = !showPassword },
+-                            busy = state.busy,
+-                            error = error,
+-                            onConfirm = { onGoogleLink(linkPassword) },
+-                            onCancel = {
+-                                linkPassword = ""
+-                                onGoogleCancel()
+-                            },
+-                        )
+-                    } else {
+-                        MasukBenefits()
+-                        error?.let { MasukErrorPanel(it) }
+-                        GoogleSignInAction(
+-                            enabled = !state.busy && !googleRequesting,
++        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
++            Column(
++                modifier = Modifier.fillMaxWidth()
++                    .verticalScroll(rememberScrollState())
++                    .heightIn(min = maxHeight)
++                    .padding(vertical = RekapSpacing.PageVertical),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.Center,
++            ) {
++                Column(
++                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
++                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
++                ) {
++                    when {
++                        state.busy && linkPrompt == null -> MasukLoadingState()
++                        sessionExpired -> MasukSessionExpiredState(
++                            enabled = !googleRequesting,
+                             onSignIn = signIn,
+-                            modifier = Modifier.fillMaxWidth(),
+                         )
++                        else -> {
++                            MasukHero()
++                            if (linkPrompt != null) {
++                                MasukLinkPanel(
++                                    email = linkPrompt.email,
++                                    linkPassword = linkPassword,
++                                    onLinkPasswordChange = {
++                                        linkPassword = it
++                                        onEdit()
++                                    },
++                                    showPassword = showPassword,
++                                    onTogglePassword = { showPassword = !showPassword },
++                                    busy = state.busy,
++                                    error = error,
++                                    onConfirm = { onGoogleLink(linkPassword) },
++                                    onCancel = {
++                                        linkPassword = ""
++                                        onGoogleCancel()
++                                    },
++                                )
++                            } else {
++                                MasukBenefits()
++                                error?.let { MasukErrorPanel(it) }
++                            }
++                        }
+                     }
+                 }
+             }
+         }
++        if (showGoogleFooter) {
++            GoogleSignInAction(
++                enabled = !state.busy && !googleRequesting,
++                onSignIn = signIn,
++                modifier = Modifier
++                    .align(Alignment.CenterHorizontally)
++                    .widthIn(max = 480.dp)
++                    .fillMaxWidth()
++                    .padding(top = RekapSpacing.Section, bottom = RekapSpacing.PageVertical),
++            )
++        }
+     }
+ }
+ 
+@@ -218,7 +237,7 @@ private fun BenefitRow(title: String, body: String) {
+ /** State loading Stitch `masuk_memproses`, tanpa tombol advance manual. */
+ @Composable
+ private fun MasukLoadingState() {
+-    Column(Modifier.fillMaxWidth().padding(top = RekapSpacing.Section)) {
++    Column(Modifier.fillMaxWidth()) {
+         Surface(
+             modifier = Modifier.fillMaxWidth(),
+             shape = RekapShape.Panel,
+@@ -264,7 +283,7 @@ private fun MasukLoadingState() {
+ /** State sesi berakhir, bukan route baru; CTA tetap satu aksi Google. */
+ @Composable
+ private fun MasukSessionExpiredState(enabled: Boolean, onSignIn: () -> Unit) {
+-    Column(Modifier.fillMaxWidth().padding(top = RekapSpacing.Section)) {
++    Column(Modifier.fillMaxWidth()) {
+         Surface(
+             modifier = Modifier.fillMaxWidth(),
+             shape = RekapShape.Panel,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt b/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
+index fc589a6..2785221 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
+@@ -1,16 +1,23 @@
+ package id.ac.rekaptf.ui.account
+ 
++import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
+ import androidx.compose.material3.Button
+ import androidx.compose.material3.ButtonDefaults
++import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+@@ -86,19 +93,30 @@ internal fun GoogleSignInAction(
+     }
+     Column(
+         modifier = modifier.fillMaxWidth(),
+-        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+     ) {
+         Button(
+             onClick = onSignIn,
+-            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Action),
++            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
+             enabled = enabled && configured,
+             shape = RekapShape.Badge,
++            border = BorderStroke(1.dp, RekapColor.Outline),
+             colors = ButtonDefaults.buttonColors(
+-                containerColor = RekapColor.Ink,
+-                contentColor = RekapColor.Background,
++                containerColor = RekapColor.Surface,
++                contentColor = RekapColor.Ink,
++                disabledContainerColor = RekapColor.Surface,
++                disabledContentColor = RekapColor.MutedText,
+             ),
+-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
++            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+         ) {
++            // Ikon resmi berwarna: jangan ditintai, dan jangan dibacakan terpisah oleh TalkBack.
++            Icon(
++                painter = painterResource(R.drawable.ic_google_g),
++                contentDescription = null,
++                modifier = Modifier.size(20.dp),
++                tint = Color.Unspecified,
++            )
++            Spacer(Modifier.width(RekapSpacing.Tight))
+             Text(
+                 stringResource(R.string.google_sign_in),
+                 style = MaterialTheme.typography.labelLarge,
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+index 2ec9be2..9d1cb39 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+@@ -72,6 +72,8 @@ internal object RekapShape {
+ internal object RekapSpacing {
+     /** Margin halaman Stitch: page-margin 16dp. */
+     val Page = 16.dp
++    /** Padding vertikal halaman Stitch: py-space-8. */
++    val PageVertical = 32.dp
+     /** Jarak antar-bagian: space-6. */
+     val Section = 24.dp
+     val Auth = 24.dp
+diff --git a/app/src/main/res/drawable/ic_google_g.xml b/app/src/main/res/drawable/ic_google_g.xml
+new file mode 100644
+index 0000000..19df7fd
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_google_g.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Ikon Google berwarna dari SVG resmi pada handoff masuk_utama/code.html. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#4285F4"
++        android:pathData="M23.745,12.27c0,-0.7 -0.06,-1.4 -0.19,-2.07H12v4.51h6.6c-0.29,1.52 -1.14,2.82 -2.4,3.68v3.05h3.88c2.27,-2.09 3.665,-5.17 3.665,-9.17Z" />
++    <path
++        android:fillColor="#34A853"
++        android:pathData="M12,24c3.3,0 6.08,-1.09 8.105,-2.96l-3.88,-3.05c-1.09,0.73 -2.49,1.16 -4.225,1.16 -3.24,0 -5.99,-2.19 -6.97,-5.13H1.02v3.14C3.035,21.16 7.21,24 12,24Z" />
++    <path
++        android:fillColor="#FBBC05"
++        android:pathData="M5.03,14.02c-0.25,-0.73 -0.39,-1.52 -0.39,-2.32 0,-0.8 0.14,-1.59 0.39,-2.32V6.24H1.02C0.37,7.53 0,9.01 0,11.7s0.37,4.17 1.02,5.46l4.01,-3.14Z" />
++    <path
++        android:fillColor="#EA4335"
++        android:pathData="M12,4.75c1.79,0 3.4,0.62 4.67,1.82l3.5,-3.5C18.075,1.19 15.295,0 12,0 7.21,0 3.035,2.84 1.02,6.84l4.01,3.14c0.98,-2.94 3.73,-5.23 6.97,-5.23Z" />
++</vector>
