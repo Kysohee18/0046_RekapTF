@@ -568,48 +568,13 @@ private fun AddIncomeOption(
 
 @Composable
 private fun TabGlyph(tab: RootTab) {
-    val tint = LocalContentColor.current
-    Canvas(Modifier.size(22.dp)) {
-        val scale = size.width / 24f
-        fun line(x1: Int, y1: Int, x2: Int, y2: Int) {
-            drawLine(
-                tint, Offset(x1 * scale, y1 * scale), Offset(x2 * scale, y2 * scale),
-                strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round,
-            )
-        }
-        when (tab) {
-            RootTab.HomeTab -> {
-                line(3, 11, 12, 4)
-                line(12, 4, 21, 11)
-                line(6, 10, 6, 20)
-                line(6, 20, 18, 20)
-                line(18, 20, 18, 10)
-                line(12, 15, 12, 20)
-            }
-            RootTab.EvidenceTab -> {
-                line(6, 4, 18, 4)
-                line(18, 4, 18, 20)
-                line(18, 20, 6, 20)
-                line(6, 20, 6, 4)
-                line(9, 9, 15, 9)
-                line(9, 13, 15, 13)
-            }
-            RootTab.TransactionsTab -> {
-                line(4, 8, 20, 8)
-                line(16, 4, 20, 8)
-                line(16, 12, 20, 8)
-                line(20, 16, 4, 16)
-                line(8, 12, 4, 16)
-                line(8, 20, 4, 16)
-            }
-            RootTab.RecapTab -> {
-                line(4, 20, 20, 20)
-                line(7, 17, 7, 12)
-                line(12, 17, 12, 7)
-                line(17, 17, 17, 4)
-            }
-        }
+    val icon = when (tab) {
+        RootTab.HomeTab -> RekapIcon.Home
+        RootTab.EvidenceTab -> RekapIcon.Receipt
+        RootTab.TransactionsTab -> RekapIcon.Transfers
+        RootTab.RecapTab -> RekapIcon.Chart
     }
+    RekapGlyph(icon, Modifier.size(RekapSize.IconMedium), LocalContentColor.current)
 }
 
 private fun NavGraphBuilder.directoryRoutes(
