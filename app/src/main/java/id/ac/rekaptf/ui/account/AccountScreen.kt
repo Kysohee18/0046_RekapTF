@@ -76,69 +76,101 @@ internal fun AccountScreen(
     onGoogleCancel: () -> Unit,
     onGoogleFailure: (Message) -> Unit,
 ) {
-    var linkPassword by rememberSaveable { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var linkPassword by rememberSaveable { mutableStateOf("") }
+    // Ketukan ganda tidak boleh membuka dua pemilih akun Google.
+    var googleRequesting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    val error = state.error
+    val sessionExpired = error?.text == R.string.error_session_expired
 
-    FormPage {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
-        PageTitle(stringResource(R.string.account_continue_title))
-        Text(
-            stringResource(R.string.account_continue_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (state.busy) Progress()
-        state.error?.let { ErrorText(it) }
-
-        val linkPrompt = state.linkPrompt
-        if (linkPrompt != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
-                Text(
-                    stringResource(R.string.google_link_pending, linkPrompt.email),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                LabeledInput(
-                    value = linkPassword,
-                    onValueChange = { linkPassword = it; onEdit() },
-                    label = stringResource(R.string.google_link_password),
-                    enabled = !state.busy,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onGoogleLink(linkPassword) }),
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                )
-                PrimaryAction(
-                    onClick = { focus.clearFocus(); onGoogleLink(linkPassword) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.busy,
-                ) {
-                    Text(stringResource(R.string.google_link_confirm))
-                }
-                TextButton(
-                    onClick = { linkPassword = ""; onGoogleCancel() },
-                    enabled = !state.busy,
-                    modifier = Modifier.padding(top = 2.dp),
-                ) {
-                    Text(stringResource(R.string.google_link_cancel))
+    val signIn: () -> Unit = {
+        // Ketukan cepat hanya membuka satu pemilih; tanpa return berlabel.
+        if (!googleRequesting) {
+            googleRequesting = true
+            focus.clearFocus()
+            requestGoogleAccess(context, scope) { result ->
+                googleRequesting = false
+                when (result) {
+                    is GoogleAccess.Granted -> onGoogle(result.identity)
+                    is GoogleAccess.Failed -> onGoogleFailure(result.message)
+                    GoogleAccess.Cancelled -> Unit
                 }
             }
-        } else {
-            GoogleSignInAction(
-                enabled = !state.busy,
-                onSignIn = {
-                    focus.clearFocus()
-                    requestGoogleAccess(context, scope) { result ->
-                        when (result) {
-                            is GoogleAccess.Granted -> onGoogle(result.identity)
-                            is GoogleAccess.Failed -> onGoogleFailure(result.message)
-                            GoogleAccess.Cancelled -> Unit
+        }
+    }
+
+    val linkPrompt = state.linkPrompt
+    // Footer Google hanya untuk layar Masuk normal; link, loading, dan sesi berakhir punya CTA sendiri.
+    val showGoogleFooter = !state.busy && !sessionExpired && linkPrompt == null
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.radialGradient(
+                listOf(RekapColor.Accent.copy(alpha = 0.09f), Color.Transparent),
+                center = Offset.Zero,
+            ))
+            .padding(horizontal = RekapSpacing.Page),
+    ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(vertical = RekapSpacing.PageVertical),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Column(
+                    modifier = Modifier.widthIn(max = RekapSize.SignInWidth).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
+                ) {
+                    when {
+                        state.busy && linkPrompt == null -> MasukLoadingState()
+                        sessionExpired -> MasukSessionExpiredState(
+                            enabled = !googleRequesting,
+                            onSignIn = signIn,
+                        )
+                        else -> {
+                            MasukHero()
+                            if (linkPrompt != null) {
+                                MasukLinkPanel(
+                                    email = linkPrompt.email,
+                                    linkPassword = linkPassword,
+                                    onLinkPasswordChange = {
+                                        linkPassword = it
+                                        onEdit()
+                                    },
+                                    showPassword = showPassword,
+                                    onTogglePassword = { showPassword = !showPassword },
+                                    busy = state.busy,
+                                    error = error,
+                                    onConfirm = { onGoogleLink(linkPassword) },
+                                    onCancel = {
+                                        linkPassword = ""
+                                        onGoogleCancel()
+                                    },
+                                )
+                            } else {
+                                MasukBenefits()
+                                error?.let { MasukErrorPanel(it) }
+                            }
                         }
                     }
-                },
-                modifier = Modifier.padding(top = RekapSpacing.Small),
+                }
+            }
+        }
+        if (showGoogleFooter) {
+            GoogleSignInAction(
+                enabled = !state.busy && !googleRequesting,
+                onSignIn = signIn,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = RekapSize.SignInWidth)
+                    .fillMaxWidth()
+                    .padding(top = RekapSpacing.Section, bottom = RekapSpacing.PageVertical),
             )
         }
     }
