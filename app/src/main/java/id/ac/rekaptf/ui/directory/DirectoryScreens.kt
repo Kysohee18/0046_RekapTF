@@ -195,9 +195,25 @@ internal fun DirectoryEditorRoute(
                 onEdit = model::clearError,
                 onSave = model::save,
                 onDelete = model::delete,
+                onDirty = { dirty.value = it },
             )
         } else if (state.error != null) {
             PrimaryAction(onClick = model::load, enabled = !state.busy) { Text(stringResource(R.string.retry)) }
+        }
+        if (discarding) {
+            AlertDialog(
+                onDismissRequest = { discarding = false },
+                title = { Text(stringResource(R.string.design_discard_title)) },
+                text = { Text(stringResource(R.string.design_discard_body)) },
+                confirmButton = {
+                    TextButton(onClick = { discarding = false; onBack() }) {
+                        Text(stringResource(R.string.design_discard_action), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.design_discard_stay)) }
+                },
+            )
         }
     }
 }
