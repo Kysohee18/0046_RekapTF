@@ -56,6 +56,8 @@ internal fun requestGoogleAccess(
         val result = try {
             GoogleAccess.Granted(GoogleSignIn.requestIdToken(context))
         } catch (cancelled: CancellationException) {
+            // Layar tidak menganggap pembatalan sebagai kegagalan; reset penjaga ketukan ganda.
+            onResult(GoogleAccess.Cancelled)
             throw cancelled
         } catch (cancelled: GoogleSignInCancelled) {
             GoogleAccess.Cancelled
