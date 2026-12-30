@@ -148,7 +148,10 @@ internal fun StatusBadge(text: String, tone: BadgeTone = BadgeTone.Info) {
         Text(
             text,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(
+                horizontal = RekapSpacing.BadgeHorizontal,
+                vertical = RekapSpacing.BadgeVertical,
+            ),
         )
     }
 }
