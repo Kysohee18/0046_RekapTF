@@ -712,7 +712,7 @@ private fun SavedRecapForm(
     RangeFields(period, DateRange(from, to), !state.busy, {
         periodKey = it.key
         if (it != Period.CUSTOM) {
-            val range = it.range(parseDate(from) ?: id.ac.rekaptf.data.today())
+            val range = it.range()
             from = range.from
             to = range.to
         }
