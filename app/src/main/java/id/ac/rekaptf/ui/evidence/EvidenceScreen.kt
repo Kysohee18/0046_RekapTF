@@ -299,6 +299,7 @@ internal fun EvidenceRoute(
                         enabled = !state.loading && preview != null,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
+                            readingKind = null
                             val uri = Uri.parse(chosen)
                             model.act(R.string.work_error_image) {
                                 WorkOutcome.Draft(reader.extract(uri, repository).id)
