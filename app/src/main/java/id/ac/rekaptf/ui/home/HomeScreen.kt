@@ -208,16 +208,56 @@ private fun CategoryComposition(summary: WorkState) {
 private fun DraftsPanel(summary: WorkState, onDrafts: () -> Unit) {
     val data = summary.value as? HomeData ?: return
     val pending = data.draftsToReview
-    InfoPanel(
-        title = stringResource(R.string.home_drafts),
-        body = if (pending > 0) {
-            stringResource(R.string.home_drafts_pending, pending)
-        } else {
-            stringResource(R.string.home_drafts_clear)
-        },
-        trailing = "→",
+    if (pending == 0) return
+    Surface(
         onClick = onDrafts,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RekapShape.TransactionCard,
+        color = RekapColor.Pink,
+        contentColor = RekapColor.OnPop,
+    ) {
+        Row(
+            Modifier.padding(RekapSpacing.Card),
+            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_drafts), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_drafts_pending, pending), style = MaterialTheme.typography.bodySmall)
+            }
+            Surface(color = RekapColor.OnPop, contentColor = RekapColor.Ink, shape = RekapShape.Badge) {
+                Text(stringResource(R.string.home_open_drafts), Modifier.padding(RekapSpacing.Tight),
+                    style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** Daftar transaksi terbaru akun aktif; detail tetap memakai tujuan yang sudah ada. */
+@Composable
+private fun RecentTransactions(
+    summary: WorkState,
+    onTransactions: () -> Unit,
+    onOpenIncome: (String) -> Unit,
+) {
+    val data = summary.value as? HomeData ?: return
+    SectionHeader(
+        title = stringResource(R.string.home_latest),
+        actionLabel = stringResource(R.string.home_all),
+        onAction = onTransactions,
     )
+    if (data.recent.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.home_latest_empty),
+            body = stringResource(R.string.home_latest_empty_body),
+        )
+    } else {
+        Column {
+            data.recent.forEach { income ->
+                IncomeCard(income) { onOpenIncome(income.id) }
+            }
+        }
+    }
 }
 
 @Composable
