@@ -179,18 +179,77 @@ internal fun HeroSummary(
             Modifier.padding(RekapSpacing.Section),
             verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
         ) {
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.inverseOnSurface)
-            Text(amount, style = MaterialTheme.typography.displaySmall, color = RekapColor.Accent)
-            Text(supporting, style = MaterialTheme.typography.bodyMedium)
-            footnote?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.inverseOnSurface)
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    caption,
+                    modifier = Modifier.padding(vertical = RekapSpacing.Micro),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                )
+                meta?.let {
+                    Surface(
+                        shape = RekapShape.Badge,
+                        color = RekapColor.OnPop.copy(alpha = 0.08f),
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    ) {
+                        Text(
+                            it,
+                            modifier = Modifier.padding(
+                                horizontal = RekapSpacing.Tight,
+                                vertical = RekapSpacing.Micro,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
             }
+            Text(
+                amount,
+                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = RekapFigures.Tabular),
+                color = amountColor,
+            )
+            Text(supporting, style = MaterialTheme.typography.bodyMedium)
             if (actionLabel != null && onAction != null) {
-                TextButton(
-                    onClick = onAction,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
                 ) {
-                    Text(actionLabel, color = RekapColor.Accent)
+                    if (footnote != null) {
+                        Text(
+                            footnote,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.inverseOnSurface,
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Surface(
+                        onClick = onAction,
+                        shape = RekapShape.Badge,
+                        color = RekapColor.Ink,
+                        contentColor = RekapColor.OnPop,
+                    ) {
+                        Row(
+                            Modifier.heightIn(min = RekapSize.Touch).padding(horizontal = RekapSpacing.Card),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            } else {
+                footnote?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
                 }
             }
         }
