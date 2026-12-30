@@ -399,9 +399,12 @@ internal fun RecapRoute(
 private fun RecapPage(content: LazyListScope.() -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                horizontal = RekapSpacing.SheetHorizontal,
+                vertical = RekapSpacing.SheetVertical,
+            ),
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
             content = content,
         )
     }
