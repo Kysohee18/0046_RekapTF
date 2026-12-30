@@ -20,6 +20,7 @@ import id.ac.rekaptf.ui.recap.SavedRecapEditorRoute
 import id.ac.rekaptf.ui.recap.SavedRecapListRoute
 import id.ac.rekaptf.ui.recap.SnapshotRoute
 
+internal const val WalletsPath = "wallets"
 internal const val EvidencePath = "evidence"
 internal const val DraftsPath = "drafts"
 internal const val TransactionsPath = "transactions"
