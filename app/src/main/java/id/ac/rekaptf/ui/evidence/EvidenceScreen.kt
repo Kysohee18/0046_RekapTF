@@ -312,6 +312,57 @@ internal fun EvidenceRoute(
                 }
             }
         }
+        if (batchState.items.isEmpty() && state.error != null && !state.busy && !state.loading) {
+            ManualRecoveryAction(onManual)
+        }
+    }
+}
+
+@Composable
+internal fun ManualRecoveryAction(onManual: () -> Unit) {
+    SecondaryAction(onClick = onManual, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.shell_add_income_manual))
+    }
+}
+
+@Composable
+private fun EvidenceChooser(local: Boolean, onPick: () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+    ) {
+        for (label in listOf(R.string.evidence_type_receipt, R.string.evidence_type_transfer)) {
+            Surface(shape = RekapShape.Badge, color = RekapColor.InfoSurface, contentColor = RekapColor.Ink) {
+                Text(
+                    stringResource(label),
+                    Modifier.padding(horizontal = RekapSpacing.Tight, vertical = RekapSpacing.Small),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+    Surface(Modifier.fillMaxWidth(), shape = RekapShape.Hero, color = RekapColor.Surface) {
+        Column(
+            Modifier.padding(horizontal = RekapSpacing.Card, vertical = RekapSpacing.Section),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+        ) {
+            Text(stringResource(R.string.evidence_gallery_title), style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center)
+            Text(
+                if (local) stringResource(R.string.evidence_gallery_limit, MaxEvidenceImages)
+                else stringResource(R.string.evidence_pick_hint),
+                style = MaterialTheme.typography.bodyMedium, color = RekapColor.MutedText,
+                textAlign = TextAlign.Center,
+            )
+            PrimaryAction(onClick = onPick) { Text(stringResource(R.string.design_evidence_select)) }
+        }
+    }
+    if (local) {
+        InfoPanel(stringResource(R.string.design_evidence_local_title), stringResource(R.string.design_evidence_local_body))
+    }
+    PrimaryAction(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.evidence_batch_process))
     }
 }
 
