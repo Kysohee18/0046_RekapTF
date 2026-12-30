@@ -64,8 +64,12 @@ internal data class HomeData(
  * Satu permintaan untuk Beranda: rekap bulan aktif, komposisi kategori, dan draf
  * yang belum dikonfirmasi. Hanya transaksi terkonfirmasi yang dihitung.
  */
-internal suspend fun loadHome(repository: RekapRepository, uncategorized: String): HomeData {
-    val recap = repository.recap(Period.MONTH.range())
+internal suspend fun loadHome(
+    repository: RekapRepository,
+    uncategorized: String,
+    range: id.ac.rekaptf.data.DateRange = Period.MONTH.range(),
+): HomeData = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    val recap = repository.recap(range)
     val names = repository.list(Directory.Categories).associate { it.id to it.name }
     val pending = repository.listIncome(drafts = true).count { it.status != "converted" }
     val categories = recap.items
