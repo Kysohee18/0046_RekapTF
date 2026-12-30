@@ -214,8 +214,8 @@ internal fun RecapRoute(
     val model = workModel(onExpired)
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snapshotFiles = remember(context) { SnapshotFiles(context.applicationContext) }
-    val export: SnapshotExportViewModel = viewModel()
+    val pdf = remember(context) { RecapPdf(context.applicationContext) }
+    val export: RecapExportViewModel = viewModel()
     val exportState by export.state.collectAsStateWithLifecycle()
     var initial by remember(savedId) { mutableStateOf<SavedRecap?>(null) }
     var periodKey by rememberSaveable(savedId) { mutableStateOf(Period.MONTH.key) }
