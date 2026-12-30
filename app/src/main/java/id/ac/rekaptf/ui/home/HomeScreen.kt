@@ -149,15 +149,26 @@ private fun MonthlySummary(summary: WorkState, onRetry: () -> Unit, onRecap: () 
         null -> if (summary.error != null) {
             SurfaceError(onRetry)
         } else {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Progress()
         }
-        else -> HeroSummary(
-            caption = stringResource(R.string.shell_month_total),
-            amount = money(data.recap.total),
-            supporting = stringResource(R.string.work_count, data.recap.count),
-            actionLabel = stringResource(R.string.home_recap),
-            onAction = onRecap,
-        )
+        else -> {
+            val range = data.recap.range
+            HeroSummary(
+                caption = stringResource(R.string.shell_month_total),
+                meta = if (range.from == range.to) {
+                    displayDate(range.from)
+                } else {
+                    stringResource(R.string.home_range, displayDate(range.from), displayDate(range.to))
+                },
+                amount = remember(data.recap.total) { money(data.recap.total) },
+                supporting = stringResource(R.string.home_confirmed_count, data.recap.count),
+                footnote = stringResource(R.string.home_drafts_excluded),
+                actionLabel = stringResource(R.string.home_recap),
+                onAction = onRecap,
+                amountColor = MaterialTheme.colorScheme.inverseOnSurface,
+                shape = RekapShape.Hero,
+            )
+        }
     }
 }
 
