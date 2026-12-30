@@ -324,7 +324,7 @@ internal fun <T> ChipSelector(
                     containerColor = MaterialTheme.colorScheme.surface,
                     labelColor = RekapColor.Ink,
                     selectedContainerColor = RekapColor.Accent,
-                    selectedLabelColor = RekapColor.Ink,
+                    selectedLabelColor = RekapColor.Background,
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = enabled,
