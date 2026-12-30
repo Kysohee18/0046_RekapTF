@@ -308,6 +308,9 @@ internal fun RecapRoute(
                 }
                 PageTitle(stringResource(R.string.work_recap))
                 initial?.let { Text(it.name, style = MaterialTheme.typography.titleMedium) }
+                RecapWalletFilter(repository, onExpired, walletId, !exportState.saving && !exportState.pending) {
+                    walletId = it
+                }
                 if (savedId == null) {
                     val period = Period.fromKey(periodKey)
                     RangeFields(period, DateRange(from, to), !state.busy, {
