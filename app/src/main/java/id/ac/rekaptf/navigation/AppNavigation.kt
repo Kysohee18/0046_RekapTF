@@ -119,6 +119,10 @@ private enum class RootTab(val path: String, @StringRes val label: Int) {
     RecapTab(RecapPath, R.string.shell_tab_recap),
 }
 
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    RootTab.entries.any { it.path == initialState.destination.route } &&
+        RootTab.entries.any { it.path == targetState.destination.route }
+
 @Composable
 internal fun RekapApp(account: AccountViewModel = viewModel()) {
     val state by account.state.collectAsStateWithLifecycle()
