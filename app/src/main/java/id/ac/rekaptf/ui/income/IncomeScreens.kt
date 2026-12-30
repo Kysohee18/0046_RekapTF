@@ -524,7 +524,10 @@ private fun IncomeForm(
     SectionHeader(stringResource(R.string.form_section_note))
     LabeledInput(
         value = reference,
-        onValueChange = { reference = it },
+        onValueChange = { reference = it; error = null },
+        supportingText = if (review && reference.isBlank()) {
+            { Text(stringResource(R.string.draft_optional_reference)) }
+        } else null,
         label = stringResource(R.string.work_reference),
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
