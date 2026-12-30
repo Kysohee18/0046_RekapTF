@@ -76,7 +76,9 @@ Cocokkan APK, versi API, versi SRS yang disepakati, README, dan skenario present
 
 Gunakan satu Issue per item yang diambil. Cantumkan ID, Sprint Goal terkait, kriteria penerimaan, dependensi, dan bukti. Jika tim memakai GitHub Projects, tetapkan Iteration 14 hari mulai 1 Desember, lalu gunakan Status **Todo**, **In progress**, **In review**, atau **Done**. Catat hambatan di Issue dan tautkan commit atau PR yang mendukung penyelesaian. [GitHub Projects — Iteration fields](https://docs.github.com/en/issues/planning-and-tracking-with-projects/understanding-fields/about-iteration-fields)
 
-| Target | Isi pembaruan README GitHub |
+Ringkasan harian dan mingguan berada pada [log progres harian](reports/progress/PROGRESS_DAILY.md) dan [indeks sprint mingguan](reports/sprints/README.md). Perbarui dua dokumen itu berdasarkan hasil yang benar-benar tercatat.
+
+| Target | Isi pembaruan mingguan |
 |---|---|
 | 7 Des | Hasil awal build dan pengujian Android/API serta kendala yang masih terbuka. |
 | 14 Des | Bukti Sprint Review pertama dan item yang perlu dijadwalkan ulang. |
@@ -84,4 +86,4 @@ Gunakan satu Issue per item yang diambil. Cantumkan ID, Sprint Goal terkait, kri
 | 28 Des | Bukti Sprint Review kedua dan status rubrik PAM. |
 | 31 Des | Versi artefak penyerahan, hasil aktual, dan pekerjaan tersisa. |
 
-Catat tanggal aktual, ID Issue, perubahan, status, hasil uji, dan hash commit atau PR setelah ada bukti. Catatan mingguan README GitHub dan minimal 30 commit adalah ketentuan PAM.
+Catat tanggal aktual, ID Issue, perubahan, status, hasil uji, dan hash commit atau PR setelah ada bukti. Jika rubrik mata kuliah mensyaratkan pembaruan README mingguan atau jumlah commit tertentu, penuhi melalui perubahan kerja yang nyata dan jangan membuat histori sintetis.
