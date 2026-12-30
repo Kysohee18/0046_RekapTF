@@ -758,8 +758,7 @@ private fun SavedRecapForm(
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun RangeFields(
+internal fun RangeFields(
     period: Period,
     range: DateRange,
     enabled: Boolean,
