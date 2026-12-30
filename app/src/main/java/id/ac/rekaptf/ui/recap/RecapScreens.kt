@@ -596,20 +596,24 @@ internal fun SavedRecapListRoute(
             @Suppress("UNCHECKED_CAST")
             val entries = state.value as? List<SavedRecap> ?: emptyList()
             items(entries, key = { it.id }) { saved ->
-                OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = RectangleShape) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(saved.name, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.work_range, displayDate(saved.range.from), displayDate(saved.range.to)))
+                Column(Modifier.padding(top = RekapSpacing.Tight)) {
+                    Text(saved.name, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.work_range, displayDate(saved.range.from), displayDate(saved.range.to)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
                         if (onOpen != null) {
-                            PrimaryAction(onClick = { onOpen(saved.id) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.work_open_recap), Modifier.weight(1f))
-                                ForwardGlyph()
+                            TextButton(onClick = { onOpen(saved.id) }) {
+                                Text(stringResource(R.string.work_open_recap))
                             }
                         }
-                        SecondaryAction(onClick = { onEdit(saved.id) }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { onEdit(saved.id) }) {
                             Text(stringResource(R.string.work_edit_recap))
                         }
                     }
+                    LedgerRule()
                 }
             }
         }
