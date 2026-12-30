@@ -267,8 +267,9 @@ internal fun IncomeEditorRoute(
     BackHandler(enabled = state.busy || editing) { if (!state.busy) leave() }
     FormPage {
         val data = state.value as? IncomeEditorData
-        if (data != null && (drafts || editing)) {
-            IncomeForm(data, drafts, state, model, repository, onBack = leave)
+        val missing = drafts && (state.value === UnavailableDraft || (data != null && state.error?.httpStatus == 404))
+        if (data != null && (drafts || editing || creatingManual) && !missing) {
+            IncomeForm(data, drafts, state, model, repository, creatingManual = creatingManual, onBack = leave)
         } else {
             ScreenBar(onBack = leave, enabled = !state.busy) {
                 Text(
