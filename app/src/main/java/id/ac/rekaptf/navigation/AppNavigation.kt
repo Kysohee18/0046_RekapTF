@@ -273,14 +273,40 @@ private fun HomeNavigation(
 }
 
 @Composable
-private fun SystemNavigationContrast(darkBackground: Boolean) {
-    val activity = LocalActivity.current ?: return
-    val view = LocalView.current
-    val darkTheme = isSystemInDarkTheme()
-    SideEffect {
-        WindowCompat.getInsetsController(activity.window, view).isAppearanceLightNavigationBars =
-            !darkBackground && !darkTheme
+private fun RekapNavHost(
+    nav: NavHostController,
+    startDestination: String,
+    modifier: Modifier,
+    builder: NavGraphBuilder.() -> Unit,
+) {
+    val context = LocalContext.current
+    val lightMotion = remember(context) {
+        context.getSystemService(android.app.ActivityManager::class.java).let {
+            it.isLowRamDevice || it.memoryClass <= 192
+        }
     }
+    val direction = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val distance = with(LocalDensity.current) { RekapMotion.slideDistance.roundToPx() } * direction
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(back: Boolean): androidx.compose.animation.EnterTransition {
+        val fade = fadeIn(RekapMotion.fadeIn)
+        if (lightMotion) return fade
+        val sign = if (isTabSwitch()) {
+            val from = RootTab.entries.indexOfFirst { it.path == initialState.destination.route }
+            val to = RootTab.entries.indexOfFirst { it.path == targetState.destination.route }
+            to.compareTo(from)
+        } else if (back) -1 else 1
+        return fade + slideInHorizontally(RekapMotion.slide) { sign * distance }
+    }
+    NavHost(
+        navController = nav,
+        startDestination = startDestination,
+        modifier = modifier,
+        enterTransition = { enter(back = false) },
+        exitTransition = { fadeOut(RekapMotion.fadeOut) },
+        popEnterTransition = { enter(back = true) },
+        popExitTransition = { fadeOut(RekapMotion.fadeOut) },
+        builder = builder,
+    )
 }
 
 private fun NavHostController.openRoot(tab: RootTab) {
