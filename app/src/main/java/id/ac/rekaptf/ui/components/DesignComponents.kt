@@ -319,7 +319,7 @@ internal fun <T> ChipSelector(
                 enabled = enabled,
                 onClick = { onSelect(option) },
                 label = { Text(label(option), style = MaterialTheme.typography.labelLarge) },
-                shape = RekapShape.Square,
+                shape = RoundedCornerShape(percent = corner.value.coerceIn(0, 50)),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     labelColor = RekapColor.Ink,
