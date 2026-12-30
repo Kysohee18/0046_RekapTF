@@ -147,11 +147,19 @@ internal fun EvidenceRoute(
     val preview = (state.value as? EvidencePreview)?.takeIf { it.selection == selection }?.bitmap
     val unsupported = state.error?.text == R.string.evidence_unsupported_error
     val unreadable = state.error?.text == R.string.evidence_ocr_error
-    val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    val local = BuildConfig.REKAP_LOCAL_OCR
+    val noText = state.error?.text == R.string.evidence_no_text
+    var readingKind by rememberSaveable(selection) { mutableStateOf<SupportedEvidenceKind?>(null) }
+    val pickImage = {
+        val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        if (local) batchPicker.launch(request) else picker.launch(request)
+    }
+
+    LaunchedEffect(Unit) {
+        if (consumeReselect()) pickImage()
+    }
 
     FormPage {
-        ScreenBar(onBack = onBack, enabled = !state.busy) {
+        ScreenBar(onBack = onBack, enabled = !state.busy && !batchState.busy) {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.labelLarge,
