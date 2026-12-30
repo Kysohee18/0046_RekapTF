@@ -146,29 +146,11 @@ private fun DirectoryListScreen(
                 }
             }
             items(items = state.items.orEmpty(), key = { it.id }) { entry ->
-                OutlinedCard(
+                ActionRow(
+                    label = entry.name,
+                    detail = entry.note.takeIf { it.isNotBlank() },
                     onClick = { onOpen(entry) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.TransactionRow),
-                    shape = RekapShape.TransactionCard,
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = RekapSpacing.Card, vertical = RekapSpacing.Tight),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(entry.name, style = MaterialTheme.typography.titleSmall, color = RekapColor.LocalListInk)
-                            if (entry.note.isNotBlank()) {
-                                Text(
-                                    entry.note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        ForwardGlyph()
-                    }
-                }
+                )
             }
         }
     }
