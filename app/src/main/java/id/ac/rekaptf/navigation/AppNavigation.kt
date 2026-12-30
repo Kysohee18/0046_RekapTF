@@ -168,42 +168,71 @@ private fun HomeNavigation(
     snackbar: SnackbarHostState,
 ) {
     val nav = rememberNavController()
-    val entry by nav.currentBackStackEntryAsState()
-    val active = RootTab.entries.firstOrNull { it.path == entry?.destination?.route }
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val showTabs = active != null && !keyboardOpen
-    SystemNavigationContrast(darkBackground = showTabs)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var addMenuOpen by remember { mutableStateOf(false) }
+    val openEvidence: () -> Unit = {
+        // Cegah ketukan ganda membuka dua layar Tambah Bukti.
+        if (nav.currentDestination?.route != EvidencePath) {
+            nav.navigate(EvidencePath) { launchSingleTop = true }
+        }
+    }
+    val openAccount: () -> Unit = {
+        // Satu callback untuk header Beranda dan Draf; rute tetap milik AppNavigation.
+        if (nav.currentDestination?.route != DataAccount) {
+            nav.navigate(DataAccount) { launchSingleTop = true }
+        }
+    }
+    LaunchedEffect(keyboardOpen) {
+        if (keyboardOpen) addMenuOpen = false
+    }
     Scaffold(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (active != null && showTabs) RootTabs(active, nav::openRoot)
+            // Observe the destination here so a tab change only invalidates the bottom bar.
+            val entry by nav.currentBackStackEntryAsState()
+            val active = RootTab.entries.firstOrNull { it.path == entry?.destination?.route }
+            if (active != null && !keyboardOpen) {
+                RootTabs(active, nav::openRoot, onAdd = { addMenuOpen = true })
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        NavHost(nav, startDestination = Home, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
+        RekapNavHost(
+            nav,
+            startDestination = Home,
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
             composable(Home) {
                 val summaryModel = workModel(account::sessionExpired)
-                val summary by summaryModel.state.collectAsStateWithLifecycle()
                 val uncategorized = stringResource(R.string.home_uncategorized)
                 val load = {
-                    summaryModel.load(R.string.shell_summary_error) {
-                        loadHome(account.repository, uncategorized)
+                    val range = Period.MONTH.range()
+                    val key = Triple(range, account.repository.ledgerRevision.value, uncategorized)
+                    summaryModel.loadTab(R.string.shell_summary_error, key) {
+                        loadHome(account.repository, uncategorized, range)
                     }
                 }
-                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
+                val summary = summaryModel.tabContentOnResume(load)
                 HomeScreen(
+                    onWallets = { nav.navigate(WalletsPath) { launchSingleTop = true } },
                     business = business,
                     summary = summary,
                     onRetrySummary = load,
-                    onEvidence = { nav.navigate(EvidencePath) { launchSingleTop = true } },
                     onDrafts = { nav.openRoot(RootTab.EvidenceTab) },
                     onRecap = { nav.openRoot(RootTab.RecapTab) },
                     onTransactions = { nav.openRoot(RootTab.TransactionsTab) },
-                    onOpenIncome = { id -> nav.navigate(incomePath(id)) { launchSingleTop = true } },
-                    onManage = { nav.navigate(DataAccount) { launchSingleTop = true } },
+                    onOpenIncome = { id ->
+                        // Hanya pemicu saat layar Beranda masih aktif; ketukan ganda diabaikan.
+                        if (nav.currentDestination?.route != incomePath(id)) {
+                            nav.navigate(incomePath(id)) { launchSingleTop = true }
+                        }
+                    },
+                    onManage = openAccount,
                 )
             }
             composable(DataAccount) {
