@@ -237,12 +237,7 @@ internal fun EvidenceRoute(
             }
             else -> {
                 if (chosen == null) {
-                    EmptyState(
-                        title = stringResource(R.string.work_image_empty),
-                        body = stringResource(R.string.evidence_pick_hint),
-                        actionLabel = stringResource(R.string.design_evidence_select),
-                        onAction = pickImage,
-                    )
+                    EvidenceChooser(local, pickImage)
                 } else {
                     if (preview != null) {
                         val previewImage = remember(preview) { preview.asImageBitmap() }
