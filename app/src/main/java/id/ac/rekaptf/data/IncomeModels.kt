@@ -47,7 +47,10 @@ internal data class Income(
     val source: String = MandiriSource,
     val status: String = "",
     val categoryId: String = "",
-    val payerId: String = ""
+    val payerId: String = "",
+    val walletId: String = "",
+    val walletName: String = "",
+    val type: String = "income",
 ) {
     constructor(json: JSONObject) : this(
         id = json.optionalText("id"),
