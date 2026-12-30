@@ -67,6 +67,7 @@ import id.ac.rekaptf.ui.components.WorkOutcomeEffect
 import id.ac.rekaptf.ui.components.workModel
 import id.ac.rekaptf.ui.components.theme.RekapColor
 import id.ac.rekaptf.ui.components.theme.RekapShape
+import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import kotlinx.coroutines.CancellationException
 
