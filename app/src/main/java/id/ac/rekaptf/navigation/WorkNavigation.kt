@@ -206,5 +206,21 @@ internal fun NavGraphBuilder.workRoutes(
 
 private fun itemPath(collection: String, id: String): String = "$collection/${Uri.encode(id)}"
 
+/**
+ * Apakah tujuan [id] sudah terbuka? `currentDestination.route` menyimpan POLA rute
+ * seperti `drafts/{id}` / `transactions/{id}`, bukan ID konkret. Bandingkan pola
+ * rute + nilai argumen [IdArg] dari entri aktif.
+ */
+private fun NavHostController.isShowing(routePattern: String, id: String): Boolean =
+    currentDestination?.route == routePattern &&
+        currentBackStackEntry?.arguments?.getString(IdArg) == id
+
 /** Rute detail transaksi, dipakai Beranda dan Rekap. */
 internal fun incomePath(id: String): String = itemPath(TransactionsPath, id)
+
+/** Membuka form catat manual; ketukan ganda diabaikan. */
+internal fun NavHostController.openManualIncome() {
+    if (!isShowing("$TransactionsPath/{$IdArg}", NewManualIncome)) {
+        navigate(itemPath(TransactionsPath, NewManualIncome)) { launchSingleTop = true }
+    }
+}
