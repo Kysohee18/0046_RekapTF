@@ -265,6 +265,7 @@ internal fun DataAccountScreen(
     state: AccountState,
     business: String,
     onBack: () -> Unit,
+    onWallets: () -> Unit,
     onCategories: () -> Unit,
     onPayers: () -> Unit,
     onSavedRecaps: () -> Unit,
