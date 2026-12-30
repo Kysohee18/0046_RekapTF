@@ -338,35 +338,56 @@ internal fun RecapRoute(
                         }
                     }) { Text(stringResource(R.string.work_show_recap)) }
                 }
-                WorkFeedback(state, retry = load)
+                if (!applied()) {
+                    Text(stringResource(R.string.recap_apply_first), style = MaterialTheme.typography.bodySmall)
+                }
+                if (state.loading && recap != null && savedId != null) {
+                    Text(
+                        stringResource(R.string.recap_refresh_pending),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (recap == null || savedId != null || state.error != null) {
+                    WorkFeedback(state, retry = refresh)
+                }
             }
         }
-        if (recap != null) recapSummary(recap, onOpenIncome)
+        if (display != null) recapSummary(display.recap, onOpenIncome, display.days)
         if (recap != null || exportState.saving || exportState.saved || exportState.error != null || savedId == null) {
-            item(key = "actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item(key = "actions", contentType = "actions") {
+                Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card)) {
                     if (recap != null) {
-                        PrimaryAction(enabled = !exportState.pending && !exportState.saving, modifier = Modifier.fillMaxWidth(), onClick = {
-                            export.prepare(recap)
-                            create.launch("RekapTF-${recap.range.from}-${recap.range.to}.json")
-                        }) { Text(stringResource(R.string.design_save_snapshot)) }
+                        val exportReady = !exportState.pending && !exportState.saving && exportReadyNow()
+                        PrimaryAction(enabled = exportReady, modifier = Modifier.fillMaxWidth(), onClick = {
+                            // Baca status langsung dari model, bukan dari koleksi UI.
+                            val snapshot = readySnapshot()
+                            if (snapshot == null) {
+                                export.abort(R.string.recap_export_stale)
+                            } else if (!export.state.value.pending && !export.state.value.saving) {
+                                // Hasil dan identitas permintaannya dibekukan bersama.
+                                val (frozen, frozenRequest) = snapshot
+                                export.prepare(frozen, frozenRequest)
+                                create.launch("RekapTF-${frozen.range.from}-${frozen.range.to}.pdf")
+                            }
+                        }) { Text(stringResource(R.string.recap_pdf_export)) }
                     }
                     if (exportState.saving) Progress()
-                    if (exportState.saved) Text(stringResource(R.string.work_snapshot_saved))
+                    if (exportState.saved) Text(stringResource(R.string.recap_pdf_saved))
                     exportState.error?.let { ErrorText(it) }
                     if (savedId == null) {
-                        InfoPanel(
-                            title = stringResource(R.string.work_saved_recaps),
-                            body = stringResource(R.string.recap_saved_hint),
+                        ActionRow(
+                            label = stringResource(R.string.work_saved_recaps),
+                            detail = stringResource(R.string.design_saved_recap_note),
+                            enabled = !exportState.saving,
+                            onClick = onSaved,
                         )
-                        SecondaryAction(enabled = !exportState.saving, onClick = onSaved, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.work_saved_recaps), Modifier.weight(1f))
-                            ForwardGlyph()
-                        }
-                        SecondaryAction(enabled = !exportState.saving, onClick = onOpenFile, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.work_open_snapshot), Modifier.weight(1f))
-                            ForwardGlyph()
-                        }
+                        ActionRow(
+                            label = stringResource(R.string.work_open_snapshot),
+                            detail = stringResource(R.string.design_snapshot_read_only),
+                            enabled = !exportState.saving,
+                            onClick = onOpenFile,
+                        )
                     }
                 }
             }
