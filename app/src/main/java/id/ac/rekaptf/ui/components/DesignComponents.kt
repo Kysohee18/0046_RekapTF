@@ -258,12 +258,12 @@ internal fun HeroSummary(
 
 /** Kartu komposisi kategori pada Beranda dan Rekap. */
 @Composable
-internal fun CompositionTile(label: String, amount: String, sharePercent: Int, modifier: Modifier = Modifier) {
+internal fun CompositionTile(label: String, amount: String, sharePercent: Int, modifier: Modifier = Modifier, color: Color = RekapColor.Sky) {
     Surface(
         modifier = modifier,
-        shape = RekapShape.Square,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RekapShape.TransactionCard,
+        color = color,
+        contentColor = RekapColor.OnPop,
     ) {
         Column(
             Modifier.padding(RekapSpacing.Card),
