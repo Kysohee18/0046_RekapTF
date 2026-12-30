@@ -370,3 +370,65 @@ private fun fileLabel(uri: String): String {
     val segment = Uri.parse(uri).lastPathSegment.orEmpty()
     return if (segment.isBlank()) uri else Uri.decode(segment)
 }
+
+internal val SupportedEvidenceKind.processingLabel: Int
+    get() = when (this) {
+        SupportedEvidenceKind.STORE_RECEIPT -> R.string.evidence_ai_receipt_processing
+        SupportedEvidenceKind.LIVIN_TRANSFER -> R.string.evidence_ai_livin_processing
+    }
+
+/** The selection is local. Only the selected image goes to the vision endpoint. */
+@Composable
+internal fun EvidenceAiAction(enabled: Boolean = true, onConfirm: (SupportedEvidenceKind) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var type by rememberSaveable { mutableStateOf<SupportedEvidenceKind?>(null) }
+    PrimaryAction(
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        onClick = { type = null; choosing = true },
+    ) { Text(stringResource(R.string.evidence_ai_action)) }
+    if (choosing && enabled) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.evidence_ai_select)) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+                ) {
+                    Text(stringResource(R.string.evidence_ai_disclosure))
+                    for (kind in listOf(SupportedEvidenceKind.STORE_RECEIPT, SupportedEvidenceKind.LIVIN_TRANSFER)) {
+                        val label = when (kind) {
+                            SupportedEvidenceKind.STORE_RECEIPT -> R.string.evidence_type_receipt
+                            SupportedEvidenceKind.LIVIN_TRANSFER -> R.string.evidence_type_transfer
+                        }
+                        FilterChip(
+                            selected = type == kind,
+                            onClick = { type = kind },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
+                            leadingIcon = if (type == kind) ({
+                                RekapGlyph(RekapIcon.Check, Modifier.size(RekapSize.IconSmall), RekapColor.Accent)
+                            }) else null,
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                PrimaryAction(
+                    enabled = type != null,
+                    onClick = {
+                        val selectedKind = type
+                        if (choosing && selectedKind != null) {
+                            choosing = false
+                            onConfirm(selectedKind)
+                        }
+                    },
+                ) { Text(stringResource(R.string.evidence_ai_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
