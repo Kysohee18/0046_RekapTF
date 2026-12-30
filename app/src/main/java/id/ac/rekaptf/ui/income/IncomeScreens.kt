@@ -362,8 +362,11 @@ private fun IncomeDetails(data: IncomeEditorData, busy: Boolean, onEdit: () -> U
                 }
             },
             confirmButton = {
-                TextButton(onClick = { confirming = false; onDelete() }) {
-                    Text(stringResource(R.string.design_income_delete_action), color = MaterialTheme.colorScheme.error)
+                Button(
+                    onClick = { confirming = false; onDelete() },
+                    colors = ButtonDefaults.buttonColors(containerColor = RekapColor.Delete, contentColor = RekapColor.OnPop),
+                ) {
+                    Text(stringResource(R.string.design_income_delete_action))
                 }
             },
             dismissButton = {
