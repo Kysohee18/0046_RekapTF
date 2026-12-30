@@ -312,24 +312,15 @@ private fun IncomeDetails(data: IncomeEditorData, busy: Boolean, onEdit: () -> U
     var confirming by rememberSaveable(item.id) { mutableStateOf(false) }
     val payer = data.payers.firstOrNull { it.id == item.payerId }?.name ?: item.payerName
     val category = data.categories.firstOrNull { it.id == item.categoryId }?.name.orEmpty()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StatusBadge(stringResource(R.string.design_income_confirmed), BadgeTone.Success)
-        Text(
-            item.id,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = RekapSpacing.Small),
-        )
-    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RekapShape.Square,
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shape = RekapShape.Hero,
+        color = RekapColor.Success,
+        contentColor = RekapColor.OnPop,
     ) {
-        Column(Modifier.padding(RekapSpacing.Section), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
-            Text(stringResource(R.string.design_income_date), style = MaterialTheme.typography.bodySmall)
-            Text(money(item.amount), style = MaterialTheme.typography.displaySmall, color = RekapColor.Accent)
+        Column(Modifier.padding(RekapSpacing.Section), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
+            Text(stringResource(R.string.design_income_confirmed), style = MaterialTheme.typography.labelLarge)
+            Amount(money(item.amount), style = MaterialTheme.typography.displaySmall, color = RekapColor.OnPop)
             Text(
                 if (item.paidOn.isBlank()) stringResource(R.string.design_income_no_amount_date)
                 else displayDate(item.paidOn),
