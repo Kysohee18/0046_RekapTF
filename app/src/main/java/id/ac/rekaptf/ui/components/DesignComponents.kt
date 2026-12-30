@@ -269,9 +269,9 @@ internal fun CompositionTile(label: String, amount: String, sharePercent: Int, m
             Modifier.padding(RekapSpacing.Card),
             verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
         ) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(amount, style = MaterialTheme.typography.titleMedium)
-            Text("$sharePercent%", style = MaterialTheme.typography.labelSmall, color = RekapColor.MutedText)
+            Text(label, style = MaterialTheme.typography.bodySmall, color = RekapColor.OnPop)
+            Amount(amount, style = MaterialTheme.typography.titleMedium, color = RekapColor.OnPop)
+            Text("$sharePercent%", style = MaterialTheme.typography.labelSmall, color = RekapColor.OnPop)
         }
     }
 }
