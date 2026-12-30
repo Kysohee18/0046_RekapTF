@@ -1,0 +1,32 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+index 15cb4ff..b87ef81 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+@@ -55,6 +55,9 @@ import id.ac.rekaptf.ui.components.theme.RekapColor
+ import id.ac.rekaptf.ui.components.theme.RekapShape
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ 
++/** Kontainer Stitch 412dp termasuk margin 16dp; konten Masuk sendiri 380dp. */
++private val MasukContentWidth = 380.dp
++
+ @Composable
+ internal fun AccountScreen(
+     state: AccountState,
+@@ -107,7 +110,7 @@ internal fun AccountScreen(
+                 verticalArrangement = Arrangement.Center,
+             ) {
+                 Column(
+-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
++                    modifier = Modifier.widthIn(max = MasukContentWidth).fillMaxWidth(),
+                     verticalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
+                 ) {
+                     when {
+@@ -151,7 +154,7 @@ internal fun AccountScreen(
+                 onSignIn = signIn,
+                 modifier = Modifier
+                     .align(Alignment.CenterHorizontally)
+-                    .widthIn(max = 480.dp)
++                    .widthIn(max = MasukContentWidth)
+                     .fillMaxWidth()
+                     .padding(top = RekapSpacing.Section, bottom = RekapSpacing.PageVertical),
+             )
