@@ -578,7 +578,7 @@ private fun IncomeForm(
     }
     if (!converted) {
         if (drafts) {
-            PrimaryAction(enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = {
+            PrimaryAction(enabled = enabled && !needsAmount && !needsDate, modifier = Modifier.fillMaxWidth(), onClick = {
                 fields(true)?.let { income ->
                     model.act(R.string.work_error_save) { WorkOutcome.Confirmed(repository.confirmDraft(income).id) }
                 }
