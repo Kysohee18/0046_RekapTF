@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.ac.rekaptf.R
+import id.ac.rekaptf.ui.components.theme.RekapSpacing
 
 @Composable
 internal fun workModel(onExpired: () -> Unit): WorkViewModel =
