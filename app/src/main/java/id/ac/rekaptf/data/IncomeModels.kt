@@ -170,4 +170,5 @@ internal data class Recap(val range: DateRange, val total: Long, val count: Int,
 private fun JSONObject.removeWorkspaceLinks(): JSONObject = apply {
     remove("categoryId")
     remove("payerId")
+    remove("walletId")
 }
