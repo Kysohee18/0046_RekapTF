@@ -451,7 +451,13 @@ private fun IncomeForm(
             )
         }
     }
-    PageTitle(stringResource(if (drafts) R.string.design_draft_review else R.string.design_income_edit))
+    PageTitle(stringResource(
+        when {
+            creatingManual -> R.string.manual_income_title
+            drafts -> R.string.design_draft_review
+            else -> R.string.design_income_edit
+        },
+    ))
     WorkFeedback(state)
     if (discarding) {
         AlertDialog(
