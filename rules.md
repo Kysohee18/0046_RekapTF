@@ -46,10 +46,10 @@ SRS v0.17 yang dikunci menetapkan Google ML Kit Text Recognition v2 di Android s
 | Lingkungan | Bukti yang diperlukan |
 |---|---|
 | Lokal | Catat mode backend, skenario, dan artefak yang dipakai. Gunakan data sintetis untuk demo serta pengujian lokal. Mode demo, respons simulasi provider, dan PostgreSQL lokal adalah bukti lokal. Ikuti [prosedur debug](agent.md#debug-android) bila memakai APK. |
-| Staging | Nyatakan staging teruji hanya setelah tersedia bukti Neon melalui TLS, OCR Google ML Kit pada APK, layanan DeepSeek yang sebenarnya, serta uji APK ke API Go melalui endpoint HTTPS. Gunakan data sintetis untuk alur draf, koreksi, satu konfirmasi efektif, dan rekap. Selama Baidu masih menjadi acuan SRS, laporkan uji alur Baidu sebagai bukti parsial dan tandai syarat Google masih terbuka. `/health` hanya memeriksa respons API dan database. |
+| Staging | Nyatakan staging teruji hanya setelah tersedia bukti Neon melalui TLS, OCR Google ML Kit pada APK, layanan DeepSeek yang sebenarnya, serta uji APK ke API Go melalui endpoint HTTPS. Gunakan data sintetis untuk alur draf, koreksi, satu konfirmasi efektif, dan rekap. Jalur OCR awal wajib ML Kit lokal; fallback potongan/gambar memakai DeepSeek vision dan hanya diuji dengan data sintetis sampai kredensial staging tersedia. `/health` hanya memeriksa respons API dan database. |
 | Produksi | Setelah staging lulus dan pengguna memberi arahan rilis, verifikasi APK rilis dan endpoint HTTPS produksi. Gunakan lingkungan, database, dan kredensial terpisah. Periksa konfigurasi akses, pemantauan, dan pemulihan sesuai kebutuhan rilis sebelum menerima data pelanggan. Sebutkan lingkungan aktual ketika mode API bernama `production`. |
 
-Lihat [konfigurasi staging backend aktif](backend/README.md#pengaturan-untuk-pengujian-staging) untuk mode penyedia aktual serta konfigurasi ML Kit dan Baidu.
+Lihat [konfigurasi staging backend aktif](backend/README.md#pengaturan-untuk-pengujian-staging) untuk mode penyedia aktual serta konfigurasi ML Kit dan DeepSeek.
 
 ## Revisi SRS
 
