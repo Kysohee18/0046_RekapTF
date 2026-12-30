@@ -1,0 +1,1429 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+index 9ebae14..0984714 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+@@ -1,6 +1,7 @@
+ package id.ac.rekaptf.navigation
+ 
+ import android.net.Uri
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.navigation.NavGraphBuilder
+@@ -10,6 +11,8 @@ import id.ac.rekaptf.ui.account.AccountViewModel
+ import id.ac.rekaptf.ui.evidence.EvidenceRoute
+ import id.ac.rekaptf.ui.income.IncomeEditorRoute
+ import id.ac.rekaptf.ui.income.IncomeListRoute
++import id.ac.rekaptf.ui.income.LocalWorkAccountHeader
++import id.ac.rekaptf.ui.income.WorkAccountHeader
+ import id.ac.rekaptf.ui.recap.RecapRoute
+ import id.ac.rekaptf.ui.recap.SavedRecapEditorRoute
+ import id.ac.rekaptf.ui.recap.SavedRecapListRoute
+@@ -90,6 +93,14 @@ internal fun NavGraphBuilder.workRoutes(
+                     nav.navigate(itemPath(path, id)) { launchSingleTop = true }
+                 }
+             }
++            // Header bersama untuk Draf dan Transaksi; dipasok dari akun aktif.
++            val header by account.state.collectAsStateWithLifecycle()
++            CompositionLocalProvider(
++                LocalWorkAccountHeader provides WorkAccountHeader(
++                    business = header.businessName.orEmpty(),
++                    onManage = onManageAccount,
++                ),
++            ) {
+             if (drafts) {
+                 val accountState by account.state.collectAsStateWithLifecycle()
+                 IncomeListRoute(
+@@ -101,6 +112,7 @@ internal fun NavGraphBuilder.workRoutes(
+             } else {
+                 IncomeListRoute(repository, drafts, expired, back, onOpen = open)
+             }
++            }
+         }
+         composable("$path/{$IdArg}") { entry ->
+             val id = entry.arguments?.getString(IdArg) ?: return@composable
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+index 69aeacd..e007ed5 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+@@ -2,17 +2,10 @@ package id.ac.rekaptf.ui.income
+ 
+ import androidx.activity.compose.BackHandler
+ import androidx.compose.foundation.layout.Arrangement
+-import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.widthIn
+-import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+-import androidx.compose.foundation.text.KeyboardActions
+ import androidx.compose.foundation.text.KeyboardOptions
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.MaterialTheme
+@@ -30,10 +23,7 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalFocusManager
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.input.KeyboardType
+-import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LifecycleEventEffect
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+@@ -52,10 +42,8 @@ import id.ac.rekaptf.ui.components.BadgeTone
+ import id.ac.rekaptf.ui.components.ChoiceField
+ import id.ac.rekaptf.ui.components.DatePickerField
+ import id.ac.rekaptf.ui.components.DeleteConfirmation
+-import id.ac.rekaptf.ui.components.EmptyState
+ import id.ac.rekaptf.ui.components.FormPage
+ import id.ac.rekaptf.ui.components.ForwardGlyph
+-import id.ac.rekaptf.ui.components.HairLine
+ import id.ac.rekaptf.ui.components.InfoPanel
+ import id.ac.rekaptf.ui.components.LabeledInput
+ import id.ac.rekaptf.ui.components.LedgerRow
+@@ -72,9 +60,7 @@ import id.ac.rekaptf.ui.components.WorkOutcomeEffect
+ import id.ac.rekaptf.ui.components.WorkState
+ import id.ac.rekaptf.ui.components.WorkViewModel
+ import id.ac.rekaptf.ui.components.theme.RekapColor
+-import id.ac.rekaptf.ui.recap.RangeFields
+ import id.ac.rekaptf.ui.components.theme.RekapShape
+-import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import id.ac.rekaptf.ui.components.workModel
+ 
+@@ -140,149 +126,50 @@ internal fun IncomeListRoute(
+         return
+     }
+ 
+-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+-        LazyColumn(
+-            modifier = Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxWidth(),
+-            contentPadding = PaddingValues(RekapSpacing.Page),
+-        ) {
+-            item(key = "header") {
+-                Column(
+-                    Modifier.padding(bottom = RekapSpacing.Section),
+-                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+-                ) {
+-                    ScreenBar(onBack = onBack) {
+-                        Text(
+-                            stringResource(R.string.app_name),
+-                            style = MaterialTheme.typography.labelLarge,
+-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        )
+-                    }
+-                    PageTitle(stringResource(R.string.design_income_title))
+-                    LabeledInput(
+-                        value = input,
+-                        onValueChange = { input = it },
+-                        label = stringResource(R.string.work_search),
+-                        modifier = Modifier.fillMaxWidth(),
+-                        singleLine = true,
+-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+-                        keyboardActions = KeyboardActions(onSearch = { search() }),
+-                    )
+-                    Row(horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
+-                        TextButton(onClick = search) { Text(stringResource(R.string.search)) }
+-                        if (query.isNotEmpty()) {
+-                            TextButton(onClick = {
+-                                input = ""
+-                                query = ""
+-                                load()
+-                            }) { Text(stringResource(R.string.income_clear_filter)) }
+-                        }
+-                    }
+-                    SectionHeader(stringResource(R.string.recap_period))
+-                    val period = Period.fromKey(periodKey)
+-                    RangeFields(
+-                        period = period,
+-                        range = DateRange(filterFrom, filterTo),
+-                        enabled = !state.loading,
+-                        onPeriod = { option ->
+-                            periodKey = option.key
+-                            if (option != Period.CUSTOM) {
+-                                val range = option.range(parseDate(filterFrom) ?: id.ac.rekaptf.data.today())
+-                                filterFrom = range.from
+-                                filterTo = range.to
+-                            }
+-                        },
+-                        onRange = { filterFrom = it.from; filterTo = it.to },
+-                    )
+-                    SecondaryAction(
+-                        onClick = {
+-                            appliedFrom = filterFrom
+-                            appliedTo = filterTo
+-                            load()
+-                        },
+-                        modifier = Modifier.fillMaxWidth(),
+-                    ) { Text(stringResource(R.string.income_period_apply)) }
+-                    if (appliedFrom.isNotBlank() || appliedTo.isNotBlank()) {
+-                        TextButton(onClick = {
+-                            filterFrom = ""
+-                            filterTo = ""
+-                            appliedFrom = ""
+-                            appliedTo = ""
+-                            load()
+-                        }) { Text(stringResource(R.string.income_period_clear)) }
+-                    }
+-                    WorkFeedback(state, retry = load)
+-                    if (state.error == null && state.loading.not() && entries.isNotEmpty()) {
+-                        FilterSummary(entries)
+-                    }
+-                    when {
+-                        state.error != null -> Unit
+-                        state.loading -> Unit
+-                        entries.isEmpty() -> when {
+-                            query.isNotEmpty() -> EmptyState(
+-                                title = stringResource(R.string.search_empty),
+-                                body = stringResource(R.string.income_search_empty_body),
+-                            )
+-                            else -> EmptyState(
+-                                title = stringResource(R.string.work_empty_transactions),
+-                                body = stringResource(R.string.income_group_empty),
+-                            )
+-                        }
+-                    }
+-                }
+-            }
+-            entries.groupBy { it.paidOn }.forEach { (date, items) ->
+-                item(key = "date-$date") {
+-                    Column(Modifier.padding(top = RekapSpacing.Section)) {
+-                        Text(
+-                            if (date.isBlank()) stringResource(R.string.work_none) else displayDate(date),
+-                            style = MaterialTheme.typography.labelMedium,
+-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        )
+-                        HairLine(Modifier.padding(top = RekapSpacing.Small))
+-                    }
+-                }
+-                items(items = items, key = { it.id }, contentType = { "income" }) { income ->
+-                    IncomeCard(income) { onOpen(income.id) }
+-                }
+-            }
+-        }
+-    }
+-}
+-
+-@Composable
+-private fun FilterSummary(items: List<Income>) {
+-    val total = items.sumOf { it.amount }
+-    Surface(
+-        modifier = Modifier.fillMaxWidth(),
+-        shape = RekapShape.Panel,
+-        color = RekapColor.Panel,
+-    ) {
+-        Row(
+-            Modifier.padding(RekapSpacing.Card),
+-            verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+-        ) {
+-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+-                Text(
+-                    stringResource(R.string.income_list_total),
+-                    style = MaterialTheme.typography.bodySmall,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                )
+-                Amount(money(total), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+-            }
+-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+-                Text(
+-                    stringResource(R.string.income_count_label),
+-                    style = MaterialTheme.typography.bodySmall,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                )
+-                Text(
+-                    stringResource(R.string.income_list_count, items.size),
+-                    style = MaterialTheme.typography.titleSmall,
+-                )
++    TransactionListScreen(
++        state = state,
++        input = input,
++        onInput = { input = it },
++        query = query,
++        onSearch = search,
++        onClearSearch = {
++            val hadQuery = query.isNotEmpty()
++            input = ""
++            query = ""
++            if (hadQuery) load()
++        },
++        period = Period.fromKey(periodKey),
++        range = DateRange(filterFrom, filterTo),
++        appliedRange = appliedRange(),
++        onPeriod = { option ->
++            periodKey = option.key
++            if (option != Period.CUSTOM) {
++                val range = option.range(parseDate(filterFrom) ?: id.ac.rekaptf.data.today())
++                filterFrom = range.from
++                filterTo = range.to
+             }
+-        }
+-    }
++        },
++        onRange = {
++            filterFrom = it.from
++            filterTo = it.to
++        },
++        onApplyPeriod = {
++            appliedFrom = filterFrom
++            appliedTo = filterTo
++            load()
++        },
++        onClearPeriod = {
++            periodKey = Period.CUSTOM.key
++            filterFrom = ""
++            filterTo = ""
++            appliedFrom = ""
++            appliedTo = ""
++            load()
++        },
++        entries = entries,
++        onRetry = load,
++        onOpen = onOpen,
++    )
+ }
+ 
+ @Composable
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+new file mode 100644
+index 0000000..c2620b9
+--- /dev/null
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+@@ -0,0 +1,1093 @@
++package id.ac.rekaptf.ui.income
++
++import androidx.activity.compose.BackHandler
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.text.BasicTextField
++import androidx.compose.foundation.text.KeyboardActions
++import androidx.compose.foundation.text.KeyboardOptions
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.BottomSheetDefaults
++import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ModalBottomSheet
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.focus.FocusRequester
++import androidx.compose.ui.focus.focusRequester
++import androidx.compose.ui.geometry.CornerRadius
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.StrokeJoin
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.platform.LocalFocusManager
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.role
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.input.ImeAction
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import id.ac.rekaptf.R
++import id.ac.rekaptf.data.DateRange
++import id.ac.rekaptf.data.Income
++import id.ac.rekaptf.data.MandiriSource
++import id.ac.rekaptf.data.Period
++import id.ac.rekaptf.data.displayDate
++import id.ac.rekaptf.data.money
++import id.ac.rekaptf.data.today
++import id.ac.rekaptf.ui.components.Amount
++import id.ac.rekaptf.ui.components.DatePickerField
++import id.ac.rekaptf.ui.components.PrimaryAction
++import id.ac.rekaptf.ui.components.WorkState
++import id.ac.rekaptf.ui.components.theme.RekapColor
++import id.ac.rekaptf.ui.components.theme.RekapShape
++import id.ac.rekaptf.ui.components.theme.RekapSize
++import id.ac.rekaptf.ui.components.theme.RekapSpacing
++
++/** Header akun yang dibagikan rute kerja tanpa mengubah pemanggilan Draf. */
++internal data class WorkAccountHeader(
++    val business: String,
++    val onManage: (() -> Unit)?,
++)
++
++internal val LocalWorkAccountHeader = androidx.compose.runtime.compositionLocalOf {
++    WorkAccountHeader("", null)
++}
++
++@Composable
++internal fun TransactionListScreen(
++    state: WorkState,
++    input: String,
++    onInput: (String) -> Unit,
++    query: String,
++    onSearch: () -> Unit,
++    onClearSearch: () -> Unit,
++    period: Period,
++    range: DateRange,
++    appliedRange: DateRange?,
++    onPeriod: (Period) -> Unit,
++    onRange: (DateRange) -> Unit,
++    onApplyPeriod: () -> Unit,
++    onClearPeriod: () -> Unit,
++    entries: List<Income>,
++    onRetry: () -> Unit,
++    onOpen: (String) -> Unit,
++) {
++    val loading = state.loading || (state.value == null && state.error == null)
++    val focus = LocalFocusManager.current
++    val focusRequester = remember { FocusRequester() }
++    var searchOpen by rememberSaveable { mutableStateOf(query.isNotBlank()) }
++    var periodOpen by rememberSaveable { mutableStateOf(false) }
++
++    val closeSearch: () -> Unit = {
++        focus.clearFocus()
++        searchOpen = false
++        onClearSearch()
++    }
++    BackHandler(enabled = searchOpen) { closeSearch() }
++    LaunchedEffect(searchOpen) {
++        if (searchOpen) focusRequester.requestFocus()
++    }
++
++    val searchEmpty = entries.isEmpty() && query.isNotBlank()
++    val filterEmpty = entries.isEmpty() && query.isBlank() && appliedRange != null
++    val defaultEmpty = entries.isEmpty() && query.isBlank() && appliedRange == null
++    val showSummary = !loading && state.error == null &&
++        (entries.isNotEmpty() || defaultEmpty)
++
++    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
++        Column(Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxSize()) {
++            if (searchOpen) {
++                TransactionSearchHeader(
++                    input = input,
++                    onInput = onInput,
++                    onSearch = onSearch,
++                    onClear = onClearSearch,
++                    onClose = closeSearch,
++                    focusRequester = focusRequester,
++                )
++            } else {
++                TransactionHeader()
++                TransactionPageHeader(onSearch = {
++                    searchOpen = true
++                })
++            }
++            Column(
++                Modifier
++                    .fillMaxWidth()
++                    .weight(1f)
++                    .padding(horizontal = RekapSpacing.Page),
++            ) {
++                Spacer(Modifier.height(if (searchOpen) 4.dp else 12.dp))
++                PeriodChip(
++                    label = periodChipLabel(period, appliedRange),
++                    active = appliedRange != null,
++                    enabled = !loading,
++                    onClick = { periodOpen = true },
++                )
++                Spacer(Modifier.height(RekapSpacing.Page))
++                when {
++                    loading -> TransactionLoading()
++                    state.error != null -> TransactionState(
++                        icon = TransactionIcon.CloudOff,
++                        title = stringResource(R.string.transaksi_error_title),
++                        body = state.error?.detail?.takeIf { it.isNotBlank() }
++                            ?: stringResource(R.string.transaksi_error_body),
++                        containerColor = RekapColor.DangerSurface,
++                        contentColor = RekapColor.Danger,
++                        actionLabel = stringResource(R.string.retry),
++                        actionIcon = TransactionIcon.Refresh,
++                        onAction = onRetry,
++                        modifier = Modifier.weight(1f),
++                    )
++                    else -> {
++                        if (showSummary) {
++                            TransactionSummary(
++                                label = summaryLabel(period, query, appliedRange),
++                                count = entries.size,
++                                total = entries.sumOf { it.amount },
++                            )
++                            Spacer(Modifier.height(RekapSpacing.Page))
++                        }
++                        when {
++                            entries.isNotEmpty() -> TransactionList(
++                                entries = entries,
++                                onOpen = onOpen,
++                                modifier = Modifier.weight(1f),
++                            )
++                            searchEmpty -> TransactionState(
++                                icon = TransactionIcon.SearchOff,
++                                title = stringResource(R.string.transaksi_search_empty_title),
++                                body = stringResource(R.string.transaksi_search_empty_body),
++                                actionLabel = stringResource(R.string.transaksi_clear_search),
++                                onAction = closeSearch,
++                                modifier = Modifier.weight(1f),
++                            )
++                            filterEmpty -> TransactionState(
++                                icon = TransactionIcon.FilterOff,
++                                title = stringResource(R.string.transaksi_filter_empty_title),
++                                body = stringResource(R.string.transaksi_filter_empty_body),
++                                actionLabel = stringResource(R.string.transaksi_reset_filter),
++                                onAction = onClearPeriod,
++                                modifier = Modifier.weight(1f),
++                            )
++                            defaultEmpty -> TransactionState(
++                                icon = TransactionIcon.Receipt,
++                                title = stringResource(R.string.transaksi_empty_title),
++                                body = stringResource(R.string.transaksi_empty_body),
++                                modifier = Modifier.weight(1f),
++                            )
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    if (periodOpen) {
++        TransactionPeriodSheet(
++            period = period,
++            range = range,
++            applied = appliedRange != null,
++            onPeriod = onPeriod,
++            onRange = onRange,
++            onApply = {
++                onApplyPeriod()
++                periodOpen = false
++            },
++            onClear = {
++                onClearPeriod()
++                periodOpen = false
++            },
++            onDismiss = { periodOpen = false },
++        )
++    }
++}
++
++@Composable
++private fun TransactionHeader() {
++    val account = LocalWorkAccountHeader.current
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .padding(
++                start = RekapSpacing.Page,
++                end = RekapSpacing.Page,
++                top = RekapSpacing.Page,
++                bottom = RekapSpacing.Tight,
++            ),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++    ) {
++        Box(
++            Modifier
++                .size(40.dp)
++                .background(RekapColor.Ink, RekapShape.Panel),
++            contentAlignment = Alignment.Center,
++        ) {
++            TransactionGlyph(TransactionIcon.Receipt, Modifier.size(22.dp), RekapColor.Accent)
++        }
++        Column(
++            Modifier.weight(1f),
++            verticalArrangement = Arrangement.spacedBy(2.dp),
++        ) {
++            Text(
++                stringResource(R.string.app_name),
++                style = MaterialTheme.typography.labelMedium.copy(
++                    fontSize = 12.sp,
++                    lineHeight = 16.sp,
++                    fontWeight = FontWeight.SemiBold,
++                ),
++                color = RekapColor.MutedText,
++            )
++            if (account.business.isNotBlank()) {
++                Text(
++                    account.business,
++                    style = MaterialTheme.typography.titleMedium.copy(
++                        fontSize = 16.sp,
++                        lineHeight = 24.sp,
++                    ),
++                    color = RekapColor.Ink,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++        }
++        account.onManage?.let { manage ->
++            val label = stringResource(R.string.shell_data_account)
++            Surface(
++                onClick = manage,
++                modifier = Modifier
++                    .size(RekapSize.Touch)
++                    .semantics { contentDescription = label },
++                shape = CircleShape,
++                color = RekapColor.Panel,
++                contentColor = RekapColor.Ink,
++            ) {
++                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                    TransactionGlyph(TransactionIcon.Account, Modifier.size(24.dp), RekapColor.Ink)
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun TransactionPageHeader(onSearch: () -> Unit) {
++    val searchLabel = stringResource(R.string.transaksi_search_open)
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .padding(start = RekapSpacing.Page, end = RekapSpacing.Page, top = RekapSpacing.Micro),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++    ) {
++        Text(
++            stringResource(R.string.design_income_title),
++            style = MaterialTheme.typography.headlineSmall.copy(
++                fontSize = 28.sp,
++                lineHeight = 36.sp,
++            ),
++            color = RekapColor.Ink,
++            modifier = Modifier.weight(1f).semantics { heading() },
++        )
++        Surface(
++            onClick = onSearch,
++            modifier = Modifier
++                .size(RekapSize.Touch)
++                .semantics { contentDescription = searchLabel },
++            shape = CircleShape,
++            color = RekapColor.Panel,
++            contentColor = RekapColor.Ink,
++        ) {
++            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                TransactionGlyph(TransactionIcon.Search, Modifier.size(22.dp), RekapColor.Ink)
++            }
++        }
++    }
++}
++
++@Composable
++private fun TransactionSearchHeader(
++    input: String,
++    onInput: (String) -> Unit,
++    onSearch: () -> Unit,
++    onClear: () -> Unit,
++    onClose: () -> Unit,
++    focusRequester: FocusRequester,
++) {
++    val closeLabel = stringResource(R.string.transaksi_search_close)
++    val clearLabel = stringResource(R.string.transaksi_clear_search)
++    val hint = stringResource(R.string.transaksi_search_hint)
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .padding(
++                start = RekapSpacing.Page,
++                end = RekapSpacing.Page,
++                top = RekapSpacing.Page,
++                bottom = RekapSpacing.Tight,
++            ),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++    ) {
++        Box(
++            Modifier
++                .size(RekapSize.Touch)
++                .clickable(role = Role.Button, onClick = onClose)
++                .semantics { contentDescription = closeLabel },
++            contentAlignment = Alignment.Center,
++        ) {
++            TransactionGlyph(TransactionIcon.Back, Modifier.size(24.dp), RekapColor.Ink)
++        }
++        Surface(
++            modifier = Modifier
++                .weight(1f)
++                .heightIn(min = RekapSize.Touch),
++            shape = CircleShape,
++            color = MaterialTheme.colorScheme.surfaceContainerHigh,
++            contentColor = RekapColor.Ink,
++        ) {
++            Row(
++                Modifier.fillMaxWidth().padding(start = RekapSpacing.Tight, end = RekapSpacing.Micro),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                BasicTextField(
++                    value = input,
++                    onValueChange = onInput,
++                    modifier = Modifier
++                        .weight(1f)
++                        .focusRequester(focusRequester)
++                        .semantics { contentDescription = hint },
++                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = RekapColor.Ink),
++                    singleLine = true,
++                    cursorBrush = SolidColor(RekapColor.Ink),
++                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
++                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
++                    decorationBox = { inner ->
++                        Box(contentAlignment = Alignment.CenterStart) {
++                            if (input.isEmpty()) {
++                                Text(
++                                    hint,
++                                    style = MaterialTheme.typography.bodyMedium,
++                                    color = RekapColor.MutedText,
++                                    maxLines = 1,
++                                    overflow = TextOverflow.Ellipsis,
++                                )
++                            }
++                            inner()
++                        }
++                    },
++                )
++                if (input.isNotEmpty()) {
++                    Box(
++                        Modifier
++                            .size(40.dp)
++                            .clickable(role = Role.Button, onClick = onClear)
++                            .semantics { contentDescription = clearLabel },
++                        contentAlignment = Alignment.Center,
++                    ) {
++                        TransactionGlyph(TransactionIcon.Close, Modifier.size(20.dp), RekapColor.MutedText)
++                    }
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun PeriodChip(
++    label: String,
++    active: Boolean,
++    enabled: Boolean,
++    onClick: () -> Unit,
++) {
++    val shape = if (active) CircleShape else RoundedCornerShape(12.dp)
++    Surface(
++        onClick = onClick,
++        enabled = enabled,
++        modifier = Modifier
++            .heightIn(min = RekapSize.Touch)
++            .then(
++                if (active) Modifier
++                else Modifier.border(1.dp, RekapColor.Hairline, shape),
++            ),
++        shape = shape,
++        color = if (active) RekapColor.InfoSurface else RekapColor.Surface,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier.padding(horizontal = RekapSpacing.Tight, vertical = RekapSpacing.Small),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++        ) {
++            TransactionGlyph(TransactionIcon.Calendar, Modifier.size(18.dp), RekapColor.Ink)
++            Text(
++                label,
++                style = MaterialTheme.typography.labelMedium.copy(
++                    fontSize = 12.sp,
++                    lineHeight = 16.sp,
++                    fontWeight = FontWeight.SemiBold,
++                ),
++            )
++            TransactionGlyph(TransactionIcon.CaretDown, Modifier.size(18.dp), RekapColor.Ink)
++        }
++    }
++}
++
++@Composable
++private fun TransactionSummary(label: String, count: Int, total: Long) {
++    Surface(
++        modifier = Modifier
++            .fillMaxWidth()
++            .semantics(mergeDescendants = true) {},
++        shape = RekapShape.Panel,
++        color = RekapColor.InfoSurface,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++        ) {
++            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
++                Text(
++                    label,
++                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
++                    color = RekapColor.Ink,
++                )
++                Text(
++                    stringResource(R.string.income_list_count, count),
++                    style = MaterialTheme.typography.labelMedium.copy(
++                        fontSize = 12.sp,
++                        lineHeight = 16.sp,
++                        fontWeight = FontWeight.SemiBold,
++                    ),
++                    color = RekapColor.MutedText,
++                )
++            }
++            Amount(
++                money(total),
++                style = MaterialTheme.typography.titleLarge.copy(
++                    fontSize = 22.sp,
++                    lineHeight = 28.sp,
++                    fontWeight = FontWeight.SemiBold,
++                ),
++            )
++        }
++    }
++}
++
++@Composable
++private fun TransactionList(
++    entries: List<Income>,
++    onOpen: (String) -> Unit,
++    modifier: Modifier = Modifier,
++) {
++    LazyColumn(
++        modifier = modifier.fillMaxWidth(),
++        contentPadding = PaddingValues(bottom = RekapSpacing.Section),
++        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++    ) {
++        entries.groupBy { it.paidOn }.entries.forEachIndexed { groupIndex, (date, items) ->
++            item(key = "date-$date") {
++                Text(
++                    if (date.isBlank()) stringResource(R.string.work_none) else displayDate(date),
++                    style = MaterialTheme.typography.labelMedium.copy(
++                        fontSize = 12.sp,
++                        lineHeight = 16.sp,
++                        fontWeight = FontWeight.SemiBold,
++                    ),
++                    color = RekapColor.MutedText,
++                    modifier = Modifier
++                        .padding(
++                            top = if (groupIndex == 0) RekapSpacing.Micro else RekapSpacing.Tight,
++                            bottom = RekapSpacing.Micro,
++                        )
++                        .semantics { heading() },
++                )
++            }
++            itemsIndexed(
++                items = items,
++                key = { _, income -> income.id },
++                contentType = { _, _ -> "transaksi" },
++            ) { index, income ->
++                TransactionRow(
++                    income = income,
++                    first = index == 0,
++                    last = index == items.lastIndex,
++                    onClick = { onOpen(income.id) },
++                )
++            }
++        }
++    }
++}
++
++@Composable
++private fun TransactionRow(
++    income: Income,
++    first: Boolean,
++    last: Boolean,
++    onClick: () -> Unit,
++) {
++    val source = when (income.source) {
++        MandiriSource -> stringResource(R.string.transaksi_source_livin)
++        "Manual" -> stringResource(R.string.transaksi_source_manual)
++        else -> income.source
++    }
++    val title = when {
++        income.note.isNotBlank() -> income.note
++        income.payerName.isNotBlank() -> income.payerName
++        else -> stringResource(R.string.transaksi_row_fallback)
++    }
++    val subtitle = when {
++        income.note.isNotBlank() && income.payerName.isNotBlank() -> income.payerName
++        else -> source
++    }
++    val icon = if (income.source == "Manual") TransactionIcon.Payment else TransactionIcon.Receipt
++    Surface(
++        onClick = onClick,
++        modifier = Modifier
++            .fillMaxWidth()
++            .semantics(mergeDescendants = true) { role = Role.Button },
++        shape = transactionRowShape(first, last),
++        color = RekapColor.Panel,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier
++                .fillMaxWidth()
++                .heightIn(min = 68.dp)
++                .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            Box(
++                Modifier
++                    .size(40.dp)
++                    .background(RekapColor.InfoSurface, RoundedCornerShape(8.dp)),
++                contentAlignment = Alignment.Center,
++            ) {
++                TransactionGlyph(icon, Modifier.size(20.dp), RekapColor.Ink)
++            }
++            Column(
++                Modifier.weight(1f),
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++            ) {
++                Text(
++                    title,
++                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
++                    color = RekapColor.Ink,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++                Text(
++                    subtitle,
++                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
++                    color = RekapColor.MutedText,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++            Row(
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++            ) {
++                Amount(
++                    if (income.amount > 0) money(income.amount) else stringResource(R.string.design_income_no_amount),
++                    style = MaterialTheme.typography.titleMedium.copy(
++                        fontSize = 16.sp,
++                        lineHeight = 24.sp,
++                        fontWeight = FontWeight.SemiBold,
++                    ),
++                )
++                TransactionGlyph(TransactionIcon.ChevronRight, Modifier.size(20.dp), RekapColor.MutedText)
++            }
++        }
++    }
++}
++
++@Composable
++private fun TransactionLoading() {
++    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
++        Surface(
++            modifier = Modifier.fillMaxWidth(),
++            shape = RekapShape.Panel,
++            color = RekapColor.Panel,
++            contentColor = RekapColor.Ink,
++        ) {
++            Row(
++                Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++            ) {
++                CircularProgressIndicator(
++                    modifier = Modifier.size(20.dp),
++                    color = RekapColor.Ink,
++                    strokeWidth = 2.dp,
++                )
++                Text(
++                    stringResource(R.string.transaksi_loading),
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = RekapColor.MutedText,
++                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
++                )
++            }
++        }
++        Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
++            repeat(4) { index ->
++                val shape = when (index) {
++                    0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
++                    3 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
++                    else -> RoundedCornerShape(4.dp)
++                }
++                Box(
++                    Modifier
++                        .fillMaxWidth()
++                        .height(68.dp)
++                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
++                )
++            }
++        }
++    }
++}
++
++@Composable
++private fun TransactionState(
++    icon: TransactionIcon,
++    title: String,
++    body: String,
++    modifier: Modifier = Modifier,
++    containerColor: Color = RekapColor.InfoSurface,
++    contentColor: Color = RekapColor.Ink,
++    actionLabel: String? = null,
++    actionIcon: TransactionIcon? = null,
++    onAction: (() -> Unit)? = null,
++) {
++    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
++        Column(
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 32.dp),
++            horizontalAlignment = Alignment.CenterHorizontally,
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            Box(
++                Modifier
++                    .size(64.dp)
++                    .background(containerColor, RoundedCornerShape(32.dp)),
++                contentAlignment = Alignment.Center,
++            ) {
++                TransactionGlyph(icon, Modifier.size(32.dp), contentColor)
++            }
++            Text(
++                title,
++                style = MaterialTheme.typography.titleLarge.copy(
++                    fontSize = 22.sp,
++                    lineHeight = 28.sp,
++                    fontWeight = FontWeight.SemiBold,
++                ),
++                color = RekapColor.Ink,
++                textAlign = TextAlign.Center,
++            )
++            Text(
++                body,
++                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
++                color = RekapColor.MutedText,
++                textAlign = TextAlign.Center,
++                modifier = Modifier.widthIn(max = 280.dp),
++            )
++            if (actionLabel != null && onAction != null) {
++                Surface(
++                    onClick = onAction,
++                    modifier = Modifier.heightIn(min = RekapSize.Touch),
++                    shape = CircleShape,
++                    color = RekapColor.InfoSurface,
++                    contentColor = RekapColor.Ink,
++                ) {
++                    Row(
++                        Modifier.padding(horizontal = RekapSpacing.Section, vertical = RekapSpacing.Small),
++                        verticalAlignment = Alignment.CenterVertically,
++                        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++                    ) {
++                        actionIcon?.let {
++                            TransactionGlyph(it, Modifier.size(20.dp), RekapColor.Ink)
++                        }
++                        Text(
++                            actionLabel,
++                            style = MaterialTheme.typography.labelLarge.copy(
++                                fontSize = 14.sp,
++                                lineHeight = 20.sp,
++                                fontWeight = FontWeight.SemiBold,
++                            ),
++                        )
++                    }
++                }
++            }
++        }
++    }
++}
++
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++private fun TransactionPeriodSheet(
++    period: Period,
++    range: DateRange,
++    applied: Boolean,
++    onPeriod: (Period) -> Unit,
++    onRange: (DateRange) -> Unit,
++    onApply: () -> Unit,
++    onClear: () -> Unit,
++    onDismiss: () -> Unit,
++) {
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    ModalBottomSheet(
++        onDismissRequest = onDismiss,
++        sheetState = sheetState,
++        containerColor = RekapColor.Background,
++        contentColor = RekapColor.Ink,
++        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
++        dragHandle = { BottomSheetDefaults.DragHandle(color = RekapColor.Hairline) },
++    ) {
++        Column(
++            Modifier
++                .fillMaxWidth()
++                .verticalScroll(rememberScrollState())
++                .padding(horizontal = RekapSpacing.Page)
++                .padding(bottom = RekapSpacing.Section),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Page),
++        ) {
++            Row(
++                Modifier.fillMaxWidth(),
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++            ) {
++                Text(
++                    stringResource(R.string.transaksi_period_title),
++                    style = MaterialTheme.typography.titleLarge.copy(
++                        fontSize = 22.sp,
++                        lineHeight = 28.sp,
++                        fontWeight = FontWeight.SemiBold,
++                    ),
++                    modifier = Modifier.weight(1f),
++                )
++                val closeLabel = stringResource(R.string.transaksi_search_close)
++                Box(
++                    Modifier
++                        .size(RekapSize.Touch)
++                        .clickable(role = Role.Button, onClick = onDismiss)
++                        .semantics { contentDescription = closeLabel },
++                    contentAlignment = Alignment.Center,
++                ) {
++                    TransactionGlyph(TransactionIcon.Close, Modifier.size(24.dp), RekapColor.Ink)
++                }
++            }
++            Column(
++                Modifier.selectableGroup(),
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++            ) {
++                PeriodOption(
++                    label = stringResource(R.string.transaksi_period_all),
++                    selected = !applied && period == Period.CUSTOM,
++                    onClick = onClear,
++                )
++                Period.entries.forEach { option ->
++                    PeriodOption(
++                        label = periodOptionLabel(option),
++                        selected = option == period,
++                        onClick = { onPeriod(option) },
++                    )
++                }
++            }
++            if (period == Period.CUSTOM) {
++                Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
++                    DatePickerField(
++                        label = stringResource(R.string.work_date_from),
++                        value = range.from,
++                        enabled = true,
++                    ) { onRange(range.copy(from = it)) }
++                    DatePickerField(
++                        label = stringResource(R.string.work_date_to),
++                        value = range.to,
++                        enabled = true,
++                    ) { onRange(range.copy(to = it)) }
++                }
++            }
++            PrimaryAction(
++                onClick = onApply,
++                enabled = range.valid,
++                modifier = Modifier.fillMaxWidth(),
++            ) {
++                Text(stringResource(R.string.transaksi_period_apply), Modifier.weight(1f))
++            }
++        }
++    }
++}
++
++@Composable
++private fun PeriodOption(label: String, selected: Boolean, onClick: () -> Unit) {
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .heightIn(min = RekapSize.Touch)
++            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
++            .background(
++                if (selected) RekapColor.InfoSurface else RekapColor.Panel,
++                RekapShape.Panel,
++            )
++            .padding(horizontal = RekapSpacing.Tight, vertical = RekapSpacing.Small),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++    ) {
++        Text(
++            label,
++            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
++            color = RekapColor.Ink,
++            modifier = Modifier.weight(1f),
++        )
++        if (selected) {
++            TransactionGlyph(TransactionIcon.Check, Modifier.size(20.dp), RekapColor.Ink)
++        }
++    }
++}
++
++@Composable
++private fun periodChipLabel(period: Period, applied: DateRange?): String = when {
++    applied == null -> stringResource(R.string.transaksi_period_all)
++    period == Period.DAY -> if (applied == Period.DAY.range(today())) {
++        stringResource(R.string.transaksi_period_today)
++    } else {
++        stringResource(R.string.period_day)
++    }
++    period == Period.WEEK -> if (applied == Period.WEEK.range(today())) {
++        stringResource(R.string.transaksi_period_week)
++    } else {
++        stringResource(R.string.period_week)
++    }
++    period == Period.MONTH -> if (applied == Period.MONTH.range(today())) {
++        stringResource(R.string.transaksi_period_month)
++    } else {
++        stringResource(R.string.period_month)
++    }
++    else -> stringResource(R.string.transaksi_period_custom)
++}
++
++@Composable
++private fun summaryLabel(period: Period, query: String, applied: DateRange?): String = when {
++    query.isNotBlank() -> stringResource(R.string.transaksi_summary_search)
++    applied == null -> stringResource(R.string.transaksi_summary_all)
++    period == Period.DAY && applied == Period.DAY.range(today()) ->
++        stringResource(R.string.transaksi_summary_today)
++    period == Period.WEEK && applied == Period.WEEK.range(today()) ->
++        stringResource(R.string.transaksi_summary_week)
++    period == Period.MONTH && applied == Period.MONTH.range(today()) ->
++        stringResource(R.string.transaksi_summary_month)
++    else -> stringResource(R.string.transaksi_summary_period)
++}
++
++@Composable
++private fun periodOptionLabel(period: Period): String = when (period) {
++    Period.DAY -> stringResource(R.string.transaksi_period_today)
++    Period.WEEK -> stringResource(R.string.transaksi_period_week)
++    Period.MONTH -> stringResource(R.string.transaksi_period_month)
++    Period.CUSTOM -> stringResource(R.string.transaksi_period_custom)
++}
++
++private fun transactionRowShape(first: Boolean, last: Boolean): RoundedCornerShape = RoundedCornerShape(
++    topStart = if (first) 12.dp else 4.dp,
++    topEnd = if (first) 12.dp else 4.dp,
++    bottomStart = if (last) 12.dp else 4.dp,
++    bottomEnd = if (last) 12.dp else 4.dp,
++)
++
++private enum class TransactionIcon {
++    Receipt,
++    Payment,
++    Account,
++    Search,
++    Close,
++    Back,
++    Calendar,
++    CaretDown,
++    ChevronRight,
++    Check,
++    SearchOff,
++    FilterOff,
++    CloudOff,
++    Refresh,
++}
++
++@Composable
++private fun TransactionGlyph(icon: TransactionIcon, modifier: Modifier = Modifier, tint: Color) {
++    Canvas(modifier) {
++        val unit = size.minDimension / 24f
++        val stroke = 2f * unit
++        val style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
++        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
++            drawLine(
++                tint,
++                Offset(x1 * unit, y1 * unit),
++                Offset(x2 * unit, y2 * unit),
++                strokeWidth = stroke,
++                cap = StrokeCap.Round,
++            )
++        }
++        when (icon) {
++            TransactionIcon.Receipt -> {
++                val body = Path().apply {
++                    moveTo(6f * unit, 3f * unit)
++                    lineTo(18f * unit, 3f * unit)
++                    lineTo(18f * unit, 19f * unit)
++                    lineTo(16f * unit, 17f * unit)
++                    lineTo(14f * unit, 19f * unit)
++                    lineTo(12f * unit, 17f * unit)
++                    lineTo(10f * unit, 19f * unit)
++                    lineTo(8f * unit, 17f * unit)
++                    lineTo(6f * unit, 19f * unit)
++                    close()
++                }
++                drawPath(body, tint, style = style)
++                line(9f, 8f, 15f, 8f)
++                line(9f, 12f, 15f, 12f)
++            }
++            TransactionIcon.Payment -> {
++                drawRoundRect(
++                    color = tint,
++                    topLeft = Offset(3f * unit, 6f * unit),
++                    size = Size(18f * unit, 12f * unit),
++                    cornerRadius = CornerRadius(2f * unit, 2f * unit),
++                    style = style,
++                )
++                drawCircle(tint, radius = 2.4f * unit, center = Offset(12f * unit, 12f * unit), style = style)
++                line(6f, 9f, 8f, 9f)
++            }
++            TransactionIcon.Account -> {
++                drawCircle(tint, radius = 3.6f * unit, center = Offset(12f * unit, 8.5f * unit), style = style)
++                val shoulders = Path().apply {
++                    moveTo(5f * unit, 20f * unit)
++                    cubicTo(5f * unit, 15.5f * unit, 8f * unit, 14f * unit, 12f * unit, 14f * unit)
++                    cubicTo(16f * unit, 14f * unit, 19f * unit, 15.5f * unit, 19f * unit, 20f * unit)
++                }
++                drawPath(shoulders, tint, style = style)
++            }
++            TransactionIcon.Search -> {
++                drawCircle(tint, radius = 5.5f * unit, center = Offset(10.5f * unit, 10.5f * unit), style = style)
++                line(14.5f, 14.5f, 19f, 19f)
++            }
++            TransactionIcon.Close -> {
++                line(6f, 6f, 18f, 18f)
++                line(18f, 6f, 6f, 18f)
++            }
++            TransactionIcon.Back -> {
++                line(19f, 12f, 5f, 12f)
++                line(5f, 12f, 11f, 6f)
++                line(5f, 12f, 11f, 18f)
++            }
++            TransactionIcon.Calendar -> {
++                drawRoundRect(
++                    color = tint,
++                    topLeft = Offset(4f * unit, 5f * unit),
++                    size = Size(16f * unit, 15f * unit),
++                    cornerRadius = CornerRadius(2f * unit, 2f * unit),
++                    style = style,
++                )
++                line(4f, 9f, 20f, 9f)
++                line(8f, 3f, 8f, 6f)
++                line(16f, 3f, 16f, 6f)
++            }
++            TransactionIcon.CaretDown -> {
++                line(7f, 10f, 12f, 15f)
++                line(12f, 15f, 17f, 10f)
++            }
++            TransactionIcon.ChevronRight -> {
++                line(9f, 5f, 16f, 12f)
++                line(16f, 12f, 9f, 19f)
++            }
++            TransactionIcon.Check -> {
++                line(4f, 12f, 9f, 17f)
++                line(9f, 17f, 20f, 6f)
++            }
++            TransactionIcon.SearchOff -> {
++                drawCircle(tint, radius = 5.5f * unit, center = Offset(10f * unit, 10f * unit), style = style)
++                line(14f, 14f, 18f, 18f)
++                line(4f, 4f, 20f, 20f)
++            }
++            TransactionIcon.FilterOff -> {
++                line(4f, 5f, 20f, 5f)
++                line(20f, 5f, 14f, 12f)
++                line(14f, 12f, 14f, 19f)
++                line(10f, 17f, 10f, 12f)
++                line(10f, 12f, 4f, 5f)
++                line(4f, 20f, 20f, 4f)
++            }
++            TransactionIcon.CloudOff -> {
++                val cloud = Path().apply {
++                    moveTo(7f * unit, 18f * unit)
++                    cubicTo(3.5f * unit, 18f * unit, 3f * unit, 12.5f * unit, 7f * unit, 12f * unit)
++                    cubicTo(7f * unit, 8f * unit, 12f * unit, 6.5f * unit, 14.5f * unit, 9.5f * unit)
++                    cubicTo(17.5f * unit, 8.5f * unit, 20.5f * unit, 11f * unit, 19.5f * unit, 14f * unit)
++                    cubicTo(21.5f * unit, 15f * unit, 20.5f * unit, 18f * unit, 17f * unit, 18f * unit)
++                    close()
++                }
++                drawPath(cloud, tint, style = style)
++                line(4f, 4f, 20f, 20f)
++            }
++            TransactionIcon.Refresh -> {
++                drawArc(
++                    color = tint,
++                    startAngle = 35f,
++                    sweepAngle = 285f,
++                    useCenter = false,
++                    topLeft = Offset(4f * unit, 4f * unit),
++                    size = Size(16f * unit, 16f * unit),
++                    style = style,
++                )
++                line(17f, 3f, 20f, 7f)
++                line(20f, 7f, 16f, 8f)
++            }
++        }
++    }
++}
+diff --git a/app/src/main/res/values/transaksi_strings.xml b/app/src/main/res/values/transaksi_strings.xml
+new file mode 100644
+index 0000000..3fbe8e2
+--- /dev/null
++++ b/app/src/main/res/values/transaksi_strings.xml
+@@ -0,0 +1,33 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="transaksi_search_hint">Cari transaksi</string>
++    <string name="transaksi_search_open">Cari transaksi</string>
++    <string name="transaksi_search_close">Tutup pencarian</string>
++    <string name="transaksi_clear_search">Hapus pencarian</string>
++    <string name="transaksi_period_all">Semua waktu</string>
++    <string name="transaksi_period_today">Hari ini</string>
++    <string name="transaksi_period_week">Minggu ini</string>
++    <string name="transaksi_period_month">Bulan ini</string>
++    <string name="transaksi_period_custom">Rentang khusus</string>
++    <string name="transaksi_period_title">Pilih periode</string>
++    <string name="transaksi_period_apply">Terapkan periode</string>
++    <string name="transaksi_summary_all">Pemasukan</string>
++    <string name="transaksi_summary_search">Hasil pencarian</string>
++    <string name="transaksi_summary_today">Pemasukan hari ini</string>
++    <string name="transaksi_summary_week">Pemasukan minggu ini</string>
++    <string name="transaksi_summary_month">Pemasukan bulan ini</string>
++    <string name="transaksi_summary_period">Pemasukan periode ini</string>
++    <string name="transaksi_empty_title">Belum ada transaksi</string>
++    <string name="transaksi_empty_body">Gunakan tombol + untuk mencatat pemasukan.</string>
++    <string name="transaksi_search_empty_title">Transaksi tidak ditemukan</string>
++    <string name="transaksi_search_empty_body">Coba gunakan kata kunci lain.</string>
++    <string name="transaksi_filter_empty_title">Tidak ada transaksi pada filter ini</string>
++    <string name="transaksi_filter_empty_body">Coba pilih periode yang berbeda.</string>
++    <string name="transaksi_reset_filter">Reset filter</string>
++    <string name="transaksi_loading">Memuat daftar transaksi...</string>
++    <string name="transaksi_error_title">Transaksi belum dapat dimuat</string>
++    <string name="transaksi_error_body">Coba muat ulang transaksi.</string>
++    <string name="transaksi_row_fallback">Pemasukan</string>
++    <string name="transaksi_source_livin">Bukti Livin\'</string>
++    <string name="transaksi_source_manual">Catatan manual</string>
++</resources>
