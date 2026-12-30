@@ -227,7 +227,7 @@ internal fun EvidenceRoute(
                 // OCR dan permintaan AI berjalan dalam satu operasi, jadi status per tahap belum tersedia.
                 Progress()
                 Text(
-                    stringResource(R.string.design_evidence_processing),
+                    stringResource(readingKind?.processingLabel ?: R.string.design_evidence_processing),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
