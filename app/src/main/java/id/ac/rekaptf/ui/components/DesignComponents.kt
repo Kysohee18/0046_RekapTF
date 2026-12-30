@@ -329,8 +329,8 @@ internal fun <T> ChipSelector(
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = enabled,
                     selected = active,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    selectedBorderColor = MaterialTheme.colorScheme.outline,
+                    borderColor = RekapColor.Hairline,
+                    selectedBorderColor = RekapColor.Accent,
                 ),
             )
         }
