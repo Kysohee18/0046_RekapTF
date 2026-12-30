@@ -279,9 +279,23 @@ internal fun IncomeEditorRoute(
                 )
             }
             PageTitle(stringResource(if (drafts) R.string.design_draft_review else R.string.design_income_detail))
-            WorkFeedback(state, retry = if (data == null) load else null)
-            if (data != null) {
+            if (missing) {
+                InfoPanel(title = stringResource(R.string.draft_missing_title),
+                    body = stringResource(R.string.draft_missing_body))
+                SecondaryAction(onClick = load, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.retry))
+                }
+            } else {
+                WorkFeedback(state, retry = if (data == null) load else null)
+            }
+            if (missing) {
+                PrimaryAction(onClick = onReselect, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.evidence_unreadable_reselect))
+                }
+                ManualRecoveryAction(onManual)
+            } else if (data != null) {
                 IncomeDetails(data, state.busy, onEdit = { editing = true }) {
+                    deleted = true
                     model.act(R.string.work_error_save) {
                         repository.deleteIncome(drafts = false, id = data.income.id)
                         WorkOutcome.Back
