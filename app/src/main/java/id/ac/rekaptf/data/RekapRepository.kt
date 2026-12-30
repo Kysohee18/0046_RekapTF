@@ -90,7 +90,7 @@ internal class RekapRepository {
         authenticated("POST", "/v1/drafts/extract-text", JSONObject().put("text", rawText)),
     )
 
-    /** Menyimpan draf dari bidang lokal yang sudah valid tanpa memanggil AI. */
+    /** Menyimpan draf dari bidang ML Kit yang sudah valid tanpa memanggil AI. */
     suspend fun extractStructured(fields: EvidenceFields): Income = Income(
         authenticated(
             "POST", "/v1/drafts/structured",
