@@ -388,7 +388,7 @@ internal fun StepRow(index: Int, title: String, active: Boolean, done: Boolean) 
 /** Panah navigasi dekoratif; makna tindakan dibawa label tombol. */
 @Composable
 internal fun ForwardGlyph() {
-    Text("→", Modifier.clearAndSetSemantics { })
+    RekapGlyph(RekapIcon.ChevronRight, Modifier.size(RekapSize.IconSmall), androidx.compose.material3.LocalContentColor.current)
 }
 
 /** Garis pemisah tipis 1 dp sesuai token Outline. */
