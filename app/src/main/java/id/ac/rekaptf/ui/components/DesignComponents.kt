@@ -366,8 +366,8 @@ internal fun StepRow(index: Int, title: String, active: Boolean, done: Boolean) 
                 active -> RekapColor.Accent
                 else -> Color.Transparent
             },
-            border = BorderStroke(1.dp, RekapColor.Ink.copy(alpha = if (active || done) 1f else 0.35f)),
-            contentColor = if (done) RekapColor.Background else RekapColor.Ink,
+            border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Ink.copy(alpha = if (active || done) 1f else 0.35f)),
+            contentColor = if (done || active) RekapColor.OnPop else RekapColor.Ink,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 Text(
