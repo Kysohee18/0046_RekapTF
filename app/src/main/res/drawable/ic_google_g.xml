@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon Google berwarna dari SVG resmi pada handoff masuk_utama/code.html. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#4285F4"
+        android:pathData="M23.745,12.27c0,-0.7 -0.06,-1.4 -0.19,-2.07H12v4.51h6.6c-0.29,1.52 -1.14,2.82 -2.4,3.68v3.05h3.88c2.27,-2.09 3.665,-5.17 3.665,-9.17Z" />
+    <path
+        android:fillColor="#34A853"
+        android:pathData="M12,24c3.3,0 6.08,-1.09 8.105,-2.96l-3.88,-3.05c-1.09,0.73 -2.49,1.16 -4.225,1.16 -3.24,0 -5.99,-2.19 -6.97,-5.13H1.02v3.14C3.035,21.16 7.21,24 12,24Z" />
+    <path
+        android:fillColor="#FBBC05"
+        android:pathData="M5.03,14.02c-0.25,-0.73 -0.39,-1.52 -0.39,-2.32 0,-0.8 0.14,-1.59 0.39,-2.32V6.24H1.02C0.37,7.53 0,9.01 0,11.7s0.37,4.17 1.02,5.46l4.01,-3.14Z" />
+    <path
+        android:fillColor="#EA4335"
+        android:pathData="M12,4.75c1.79,0 3.4,0.62 4.67,1.82l3.5,-3.5C18.075,1.19 15.295,0 12,0 7.21,0 3.035,2.84 1.02,6.84l4.01,3.14c0.98,-2.94 3.73,-5.23 6.97,-5.23Z" />
+</vector>
