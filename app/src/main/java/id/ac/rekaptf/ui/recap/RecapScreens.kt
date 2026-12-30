@@ -221,6 +221,7 @@ internal fun RecapRoute(
     var periodKey by rememberSaveable(savedId) { mutableStateOf(Period.MONTH.key) }
     var from by rememberSaveable(savedId) { mutableStateOf(Period.MONTH.range().from) }
     var to by rememberSaveable(savedId) { mutableStateOf(Period.MONTH.range().to) }
+    var walletId by rememberSaveable(savedId) { mutableStateOf("") }
     var appliedFrom by rememberSaveable(savedId) { mutableStateOf(from) }
     var appliedTo by rememberSaveable(savedId) { mutableStateOf(to) }
     var revision by rememberSaveable(savedId) { mutableIntStateOf(0) }
