@@ -427,6 +427,9 @@ private fun IncomeForm(
     var payerName by rememberSaveable(item.id) { mutableStateOf(item.payerName) }
     var reference by rememberSaveable(item.id) { mutableStateOf(item.reference) }
     var note by rememberSaveable(item.id) { mutableStateOf(item.note) }
+    val originalWallet = data.wallets.receiver(item.walletId, creatingManual || (drafts && item.status != "converted"))
+    var wallet by rememberSaveable(item.id) { mutableStateOf(originalWallet) }
+    val choices = data.wallets.filter { !it.archived || (it.id == originalWallet && wallet == originalWallet) }
     var category by rememberSaveable(item.id) { mutableStateOf(item.categoryId) }
     var payer by rememberSaveable(item.id) { mutableStateOf(item.payerId) }
     var error by remember { mutableStateOf<Int?>(null) }
