@@ -165,11 +165,14 @@ internal fun HeroSummary(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     footnote: String? = null,
+    meta: String? = null,
+    amountColor: Color = RekapColor.OnPop,
+    shape: Shape = RekapShape.Hero,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RekapShape.Square,
-        color = MaterialTheme.colorScheme.inverseSurface,
+        shape = shape,
+        color = RekapColor.Accent,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
     ) {
         Column(
