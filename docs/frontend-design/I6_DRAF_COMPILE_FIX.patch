@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+index 0b35123..c005e48 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+@@ -712,7 +712,7 @@ private fun draftMeta(income: Income): String {
+         parts += stringResource(R.string.draf_date_missing)
+     }
+     if (parts.isEmpty()) parts += stringResource(R.string.draf_date_missing)
+-    parts.joinToString(" • ")
++    return parts.joinToString(" • ")
+ }
+ 
+ @Composable
