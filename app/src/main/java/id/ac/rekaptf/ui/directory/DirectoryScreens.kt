@@ -226,6 +226,7 @@ private fun DirectoryForm(
     onEdit: () -> Unit,
     onSave: (String, String) -> Unit,
     onDelete: () -> Unit,
+    onDirty: (Boolean) -> Unit = {},
 ) {
     var name by rememberSaveable(entry?.id) { mutableStateOf(entry?.name.orEmpty()) }
     var note by rememberSaveable(entry?.id) { mutableStateOf(entry?.note.orEmpty()) }
