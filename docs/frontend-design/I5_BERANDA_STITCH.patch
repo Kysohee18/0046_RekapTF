@@ -1,0 +1,390 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+index 44e665a..e2da045 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+@@ -203,7 +203,6 @@ private fun HomeNavigation(
+                     business = business,
+                     summary = summary,
+                     onRetrySummary = load,
+-                    onEvidence = openEvidence,
+                     onDrafts = { nav.openRoot(RootTab.EvidenceTab) },
+                     onRecap = { nav.openRoot(RootTab.RecapTab) },
+                     onTransactions = { nav.openRoot(RootTab.TransactionsTab) },
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt b/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
+index a331db1..81fa8f9 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/DesignComponents.kt
+@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import id.ac.rekaptf.R
+@@ -157,10 +159,13 @@ internal fun HeroSummary(
+     actionLabel: String? = null,
+     onAction: (() -> Unit)? = null,
+     footnote: String? = null,
++    meta: String? = null,
++    amountColor: Color = RekapColor.Accent,
++    shape: Shape = RekapShape.Square,
+ ) {
+     Surface(
+         modifier = Modifier.fillMaxWidth(),
+-        shape = RekapShape.Square,
++        shape = shape,
+         color = MaterialTheme.colorScheme.inverseSurface,
+         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+     ) {
+@@ -168,22 +173,79 @@ internal fun HeroSummary(
+             Modifier.padding(RekapSpacing.Section),
+             verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+         ) {
+-            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.inverseOnSurface)
++            Row(
++                Modifier.fillMaxWidth(),
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++            ) {
++                Text(
++                    caption,
++                    modifier = Modifier.weight(1f),
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.inverseOnSurface,
++                )
++                meta?.let {
++                    Surface(
++                        shape = RekapShape.Badge,
++                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f),
++                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
++                    ) {
++                        Text(
++                            it,
++                            modifier = Modifier.padding(
++                                horizontal = RekapSpacing.Tight,
++                                vertical = RekapSpacing.Micro,
++                            ),
++                            style = MaterialTheme.typography.labelSmall,
++                            maxLines = 1,
++                            overflow = TextOverflow.Ellipsis,
++                        )
++                    }
++                }
++            }
+             Text(
+                 amount,
+                 style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = RekapFigures.Tabular),
+-                color = RekapColor.Accent,
++                color = amountColor,
+             )
+             Text(supporting, style = MaterialTheme.typography.bodyMedium)
+-            footnote?.let {
+-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.inverseOnSurface)
+-            }
+             if (actionLabel != null && onAction != null) {
+-                TextButton(
+-                    onClick = onAction,
+-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
++                Row(
++                    Modifier.fillMaxWidth(),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+                 ) {
+-                    Text(actionLabel, color = RekapColor.Accent)
++                    if (footnote != null) {
++                        Text(
++                            footnote,
++                            modifier = Modifier.weight(1f),
++                            style = MaterialTheme.typography.bodySmall,
++                            color = MaterialTheme.colorScheme.inverseOnSurface,
++                        )
++                    } else {
++                        Spacer(Modifier.weight(1f))
++                    }
++                    Surface(
++                        onClick = onAction,
++                        shape = RekapShape.Badge,
++                        color = MaterialTheme.colorScheme.secondaryContainer,
++                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
++                    ) {
++                        Row(
++                            Modifier.heightIn(min = RekapSize.Touch).padding(horizontal = RekapSpacing.Card),
++                            verticalAlignment = Alignment.CenterVertically,
++                        ) {
++                            Text(actionLabel, style = MaterialTheme.typography.labelLarge)
++                        }
++                    }
++                }
++            } else {
++                footnote?.let {
++                    Text(
++                        it,
++                        style = MaterialTheme.typography.bodySmall,
++                        color = MaterialTheme.colorScheme.inverseOnSurface,
++                    )
+                 }
+             }
+         }
+@@ -210,7 +272,7 @@ internal fun CompositionTile(label: String, amount: String, sharePercent: Int, m
+     }
+ }
+ 
+-/** Keadaan kosong yang selalu memberi satu tindakan lanjutan. */
++/** Keadaan kosong dengan tindakan lanjutan opsional. */
+ @Composable
+ internal fun EmptyState(title: String, body: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+     Column(
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+index ff4b3f9..15a3a07 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.Directory
+@@ -21,6 +24,7 @@ import id.ac.rekaptf.data.Income
+ import id.ac.rekaptf.data.Period
+ import id.ac.rekaptf.data.Recap
+ import id.ac.rekaptf.data.RekapRepository
++import id.ac.rekaptf.data.displayDate
+ import id.ac.rekaptf.data.money
+ import id.ac.rekaptf.ui.account.AccountState
+ import id.ac.rekaptf.ui.components.ActionRow
+@@ -84,7 +88,6 @@ internal fun HomeScreen(
+     business: String,
+     summary: WorkState,
+     onRetrySummary: () -> Unit,
+-    onEvidence: () -> Unit,
+     onDrafts: () -> Unit,
+     onRecap: () -> Unit,
+     onTransactions: () -> Unit,
+@@ -92,48 +95,39 @@ internal fun HomeScreen(
+     onManage: () -> Unit,
+ ) {
+     FormPage {
+-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        HomeHeader(business, onManage)
++        MonthlySummary(summary, onRetrySummary, onRecap)
++        CategoryComposition(summary, onRecap)
++        DraftsPanel(summary, onDrafts)
++        RecentTransactions(summary, onTransactions, onOpenIncome)
++    }
++}
++
++/** Header Beranda: identitas usaha di kiri, akses Data dan akun tetap satu tujuan. */
++@Composable
++private fun HomeHeader(business: String, onManage: () -> Unit) {
++    Row(
++        Modifier.fillMaxWidth(),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++    ) {
++        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+             Text(
+                 stringResource(R.string.app_name),
+-                style = MaterialTheme.typography.labelLarge,
++                style = MaterialTheme.typography.labelMedium,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                modifier = Modifier.weight(1f),
+             )
+-            TextButton(onClick = onManage) {
+-                Text(stringResource(R.string.shell_data_account))
+-            }
+-        }
+-        Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+-            PageTitle(stringResource(R.string.home))
+             Text(
+                 business,
+-                style = MaterialTheme.typography.bodyMedium,
+-                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                style = MaterialTheme.typography.titleMedium,
++                color = MaterialTheme.colorScheme.onSurface,
++                modifier = Modifier.semantics { heading() },
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
+             )
+         }
+-        MonthlySummary(summary, onRetrySummary, onRecap)
+-        DraftsPanel(summary, onDrafts)
+-        CategoryComposition(summary, onRecap)
+-        val data = summary.value as? HomeData
+-        SectionHeader(
+-            title = stringResource(R.string.home_latest),
+-            actionLabel = stringResource(R.string.home_all),
+-            onAction = onTransactions,
+-        )
+-        when {
+-            summary.error != null -> Unit
+-            data == null -> Unit
+-            data.recent.isEmpty() -> EmptyState(
+-                title = stringResource(R.string.home_latest_empty),
+-                body = stringResource(R.string.home_latest_empty_body),
+-                actionLabel = stringResource(R.string.home_add_evidence),
+-                onAction = onEvidence,
+-            )
+-            else -> Column {
+-                data.recent.forEach { income ->
+-                    IncomeCard(income) { onOpenIncome(income.id) }
+-                }
+-            }
++        TextButton(onClick = onManage) {
++            Text(stringResource(R.string.shell_data_account))
+         }
+     }
+ }
+@@ -146,13 +140,24 @@ private fun MonthlySummary(summary: WorkState, onRetry: () -> Unit, onRecap: ()
+         } else {
+             LinearProgressIndicator(Modifier.fillMaxWidth())
+         }
+-        else -> HeroSummary(
+-            caption = stringResource(R.string.shell_month_total),
+-            amount = money(data.recap.total),
+-            supporting = stringResource(R.string.work_count, data.recap.count),
+-            actionLabel = stringResource(R.string.home_recap),
+-            onAction = onRecap,
+-        )
++        else -> {
++            val range = data.recap.range
++            HeroSummary(
++                caption = stringResource(R.string.shell_month_total),
++                meta = if (range.from == range.to) {
++                    displayDate(range.from)
++                } else {
++                    stringResource(R.string.home_range, displayDate(range.from), displayDate(range.to))
++                },
++                amount = money(data.recap.total),
++                supporting = stringResource(R.string.home_confirmed_count, data.recap.count),
++                footnote = stringResource(R.string.home_drafts_excluded),
++                actionLabel = stringResource(R.string.home_recap),
++                onAction = onRecap,
++                amountColor = MaterialTheme.colorScheme.inverseOnSurface,
++                shape = RekapShape.Hero,
++            )
++        }
+     }
+ }
+ 
+@@ -190,17 +195,48 @@ private fun CategoryComposition(summary: WorkState, onRecap: () -> Unit) {
+     }
+ }
+ 
++/** Ringkasan draf: jumlah yang belum masuk rekap dan tautan ke tab Draf. */
+ @Composable
+ private fun DraftsPanel(summary: WorkState, onDrafts: () -> Unit) {
+     val data = summary.value as? HomeData ?: return
+     val pending = data.draftsToReview
+     if (pending == 0) return
+-    InfoPanel(
++    SectionHeader(
+         title = stringResource(R.string.home_drafts),
+-        body = stringResource(R.string.home_drafts_pending, pending),
+-        trailing = "→",
+-        onClick = onDrafts,
++        actionLabel = stringResource(R.string.home_open_drafts),
++        onAction = onDrafts,
++    )
++    InfoPanel(
++        title = stringResource(R.string.home_drafts_pending, pending),
++        body = stringResource(R.string.home_drafts_excluded),
++    )
++}
++
++/** Daftar transaksi terbaru akun aktif; detail tetap memakai tujuan yang sudah ada. */
++@Composable
++private fun RecentTransactions(
++    summary: WorkState,
++    onTransactions: () -> Unit,
++    onOpenIncome: (String) -> Unit,
++) {
++    val data = summary.value as? HomeData ?: return
++    SectionHeader(
++        title = stringResource(R.string.home_latest),
++        actionLabel = stringResource(R.string.home_all),
++        onAction = onTransactions,
+     )
++    if (data.recent.isEmpty()) {
++        EmptyState(
++            title = stringResource(R.string.home_latest_empty),
++            body = stringResource(R.string.home_latest_empty_body),
++        )
++    } else {
++        Column {
++            data.recent.forEach { income ->
++                IncomeCard(income) { onOpenIncome(income.id) }
++            }
++        }
++    }
+ }
+ 
+ @Composable
+diff --git a/app/src/main/res/values/design_shell_strings.xml b/app/src/main/res/values/design_shell_strings.xml
+index 718a83e..a90a6ec 100644
+--- a/app/src/main/res/values/design_shell_strings.xml
++++ b/app/src/main/res/values/design_shell_strings.xml
+@@ -4,7 +4,7 @@
+     <string name="shell_tab_transactions">Transaksi</string>
+     <string name="shell_tab_recap">Rekap</string>
+     <string name="shell_data_account">Data dan akun</string>
+-    <string name="shell_month_total">Total pemasukan bulan ini</string>
++    <string name="shell_month_total">Pemasukan bulan ini</string>
+     <string name="shell_summary_error">Ringkasan pemasukan gagal dimuat.</string>
+     <string name="shell_add_income">Tambah pemasukan</string>
+     <string name="shell_add_income_evidence">Unggah bukti</string>
+diff --git a/app/src/main/res/values/design_v2_strings.xml b/app/src/main/res/values/design_v2_strings.xml
+index 27f038c..20c4970 100644
+--- a/app/src/main/res/values/design_v2_strings.xml
++++ b/app/src/main/res/values/design_v2_strings.xml
+@@ -1,14 +1,18 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <!-- Beranda L04 -->
+-    <string name="home_welcome">Selamat datang</string>    <string name="home_add_evidence">Tambah bukti</string>
++    <string name="home_welcome">Selamat datang</string>
+     <string name="home_composition">Komposisi kategori</string>
+-    <string name="home_latest">Pemasukan terbaru</string>
+-    <string name="home_all">Semua</string>
++    <string name="home_range">%1$s – %2$s</string>
++    <string name="home_confirmed_count">%1$d transaksi terkonfirmasi</string>
++    <string name="home_drafts_excluded">Draf belum dihitung</string>
++    <string name="home_latest">Transaksi terbaru</string>
++    <string name="home_all">Lihat semua</string>
+     <string name="home_latest_empty">Belum ada pemasukan bulan ini</string>
+-    <string name="home_latest_empty_body">Pemasukan muncul setelah draf dikonfirmasi.</string>
++    <string name="home_latest_empty_body">Gunakan tombol + untuk mencatat pemasukan.</string>
+     <string name="home_drafts_pending">%1$d draf belum masuk rekap</string>
+     <string name="home_drafts_clear">Tidak ada draf yang menunggu</string>
++    <string name="home_open_drafts">Buka draf</string>
+     <string name="home_uncategorized">Tanpa kategori</string>
+ 
+     <!-- Data dan akun L15 -->
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b051082..5dd0767 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -9,9 +9,9 @@
+     <string name="hide_password_label">Sembunyikan kata sandi</string>
+     <string name="home">Beranda</string>
+     <string name="home_evidence">Pilih bukti transfer</string>
+-    <string name="home_drafts">Draf bukti</string>
++    <string name="home_drafts">Draf perlu ditinjau</string>
+     <string name="home_transactions">Riwayat pemasukan</string>
+-    <string name="home_recap">Rekap pemasukan</string>
++    <string name="home_recap">Lihat rekap</string>
+     <string name="home_manage">Kelola data usaha</string>
+     <string name="active_business">Akun usaha %1$s</string>
+     <string name="error_password_required">Isi kata sandi.</string>
