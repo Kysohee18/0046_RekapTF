@@ -84,6 +84,7 @@ internal fun PrimaryAction(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SecondaryAction(
     onClick: () -> Unit,
