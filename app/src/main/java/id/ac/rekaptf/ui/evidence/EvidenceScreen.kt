@@ -179,7 +179,36 @@ internal fun EvidenceRoute(
                 },
             ),
         )
+        if (tooMany) {
+            Text(
+                stringResource(R.string.evidence_batch_limit_error, MaxEvidenceImages),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         when {
+            batchState.items.isNotEmpty() -> BatchEvidenceContent(
+                state = batchState,
+                reader = reader,
+                demo = demo == true,
+                onReselect = pickImage,
+                onManual = onManual,
+                onProcess = { batch.process(reader, repository, onExpired) },
+                onStop = batch::stopAfterCurrent,
+                onReadAi = { index, kind -> batch.process(reader, repository, onExpired, ai = AiSelection(index, kind)) },
+                onBatchDrafts = onBatchDrafts,
+                onOpenDraft = onOpenDraft,
+            )
+            noText && chosen != null -> {
+                EvidenceAiAction { kind ->
+                    readingKind = kind
+                    model.act(R.string.evidence_ai_failed) {
+                        WorkOutcome.Draft(reader.extractImage(Uri.parse(chosen), repository).id)
+                    }
+                }
+                SecondaryAction(onClick = pickImage, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.evidence_unreadable_reselect))
+                }
+            }
             unsupported || unreadable -> {
                 InfoPanel(
                     title = stringResource(if (unsupported) R.string.work_evidence else R.string.design_evidence_unreadable),
