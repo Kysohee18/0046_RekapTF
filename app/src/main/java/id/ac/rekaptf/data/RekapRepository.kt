@@ -43,7 +43,7 @@ internal class RekapRepository {
         signedIn.businessName
     }
 
-    /** Menautkan Google ke akun lama setelah kata sandi akun lama diverifikasi server. */
+    /** Menautkan identitas Google ke akun RekapTF setelah kata sandi terbukti benar. */
     suspend fun linkGoogle(idToken: String, email: String, password: String): String = lock.withLock {
         val body = JSONObject()
             .put("idToken", idToken)
