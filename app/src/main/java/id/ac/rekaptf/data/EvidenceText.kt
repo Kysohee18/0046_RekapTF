@@ -395,3 +395,27 @@ internal fun isSupportedEvidence(text: String): Boolean = classifySupportedEvide
 /** True when a relevant amount/date label anchors a bounded image crop. */
 internal fun hasMappedEvidenceFields(text: String): Boolean =
     text.lineSequence().any(relevantFieldLabel::containsMatchIn)
+
+private fun parseWholeRupiah(value: String): Long? =
+    receiptRupiah.matchEntire(value.trim())?.groupValues?.drop(1)?.firstOrNull(String::isNotEmpty)
+        ?.filter(Char::isDigit)?.toLongOrNull()?.takeIf { it in 1..9_007_199_254_740_991L }
+
+// Express returns {"field":"amount","value":125000}, never a map keyed by the requested name.
+internal fun recoveredValue(requested: String, returned: String, value: Any?): Any? {
+    if (requested != returned) return null
+    return when (requested) {
+        "amount" -> (value as? Number)?.toLong()?.takeIf {
+            it in 1..9_007_199_254_740_991L && value.toDouble() == it.toDouble()
+        }
+        "paidOn" -> (value as? String)?.let(::normalizeEvidenceDate)
+        else -> null
+    }
+}
+
+internal fun needsEvidenceChoice(raw: String): Boolean = raw.none(Char::isLetterOrDigit)
+
+internal fun kindHasFeeWithoutPrincipal(raw: String): Boolean {
+    val lines = raw.lineSequence().map(String::trim)
+    return lines.any { it.startsWith("biaya", true) || it.startsWith("fee", true) } &&
+        lines.none(principalLabel::matches)
+}
