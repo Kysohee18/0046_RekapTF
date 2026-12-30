@@ -129,7 +129,6 @@ internal fun RekapApp(account: AccountViewModel = viewModel()) {
     val snackbar = remember { SnackbarHostState() }
     val business = state.businessName
     if (business == null) {
-        SystemNavigationContrast(darkBackground = false)
         Scaffold(
             modifier = Modifier.imePadding(),
             containerColor = MaterialTheme.colorScheme.background,
