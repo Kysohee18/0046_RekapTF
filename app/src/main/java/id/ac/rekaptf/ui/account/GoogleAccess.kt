@@ -81,23 +81,54 @@ internal fun GoogleSignInAction(
     enabled: Boolean,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    showAccountNote: Boolean = true,
 ) {
     val configured = GoogleSignIn.configured()
+    val note = when {
+        // Alasan tombol nonaktif harus tetap terlihat di semua state, termasuk sesi berakhir.
+        !configured -> R.string.google_not_configured
+        showAccountNote -> R.string.google_sign_in_note
+        else -> null
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
     ) {
-        SecondaryAction(
+        Button(
             onClick = onSignIn,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
             enabled = enabled && configured,
+            shape = RekapShape.Badge,
+            border = BorderStroke(RekapSize.StrokeHairline, RekapColor.Outline),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RekapColor.Ink,
+                contentColor = RekapColor.OnPop,
+                disabledContainerColor = RekapColor.Ink,
+                disabledContentColor = RekapColor.PopMuted,
+            ),
+            contentPadding = PaddingValues(horizontal = RekapSpacing.Auth, vertical = RekapSpacing.ActionVertical),
         ) {
-            Text(stringResource(R.string.google_sign_in))
+            // Ikon resmi berwarna: jangan ditintai, dan jangan dibacakan terpisah oleh TalkBack.
+            Icon(
+                painter = painterResource(R.drawable.ic_google_g),
+                contentDescription = null,
+                modifier = Modifier.size(RekapSize.IconSmall),
+                tint = Color.Unspecified,
+            )
+            Spacer(Modifier.width(RekapSpacing.Tight))
+            Text(
+                stringResource(R.string.google_sign_in),
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
-        Text(
-            stringResource(if (configured) R.string.google_sign_in_note else R.string.google_not_configured),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        note?.let {
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
