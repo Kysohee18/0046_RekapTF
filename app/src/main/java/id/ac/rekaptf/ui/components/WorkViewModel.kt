@@ -15,6 +15,8 @@ internal data class WorkState(
     val busy: Boolean = false,
     val value: Any? = null,
     val error: Message? = null,
+    /** Identitas permintaan yang menghasilkan [value]; hanya terisi bila pemuatan berhasil. */
+    val tag: Any? = null,
 )
 
 internal sealed interface WorkOutcome {
