@@ -301,13 +301,20 @@ internal fun <T> ChipSelector(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
     ) {
         options.forEach { option ->
             val active = option == selected
+            val corner = animateIntAsState(
+                targetValue = if (active) 32 else 50,
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                label = "filterCornerPercent",
+            )
             FilterChip(
+                modifier = Modifier.heightIn(min = RekapSize.Touch),
                 selected = active,
                 enabled = enabled,
                 onClick = { onSelect(option) },
