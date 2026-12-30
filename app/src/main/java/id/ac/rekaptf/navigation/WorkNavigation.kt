@@ -177,7 +177,7 @@ internal fun NavGraphBuilder.workRoutes(
     composable(RecapPath) {
         RecapRoute(repository, expired, back, openSaved, openFile, openIncome)
     }
-    composable("$RecapPath/$SavedPath/{$IdArg}") { entry ->
+    composable(SavedRecapResult) { entry ->
         val id = entry.arguments?.getString(IdArg) ?: return@composable
         RecapRoute(repository, expired, back, openSaved, openFile, openIncome, savedId = id)
     }
