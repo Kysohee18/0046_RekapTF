@@ -192,71 +192,26 @@ internal fun IncomeListRoute(
 @Composable
 internal fun IncomeCard(income: Income, draft: Boolean = false, onClick: (() -> Unit)? = null) {
     val confirmed = income.status == "converted"
-    val content: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth()
-                .heightIn(min = if (draft) RekapSize.DraftRow else RekapSize.TransactionRow)
-                .padding(horizontal = RekapSpacing.Card, vertical = RekapSpacing.Tight),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    income.payerName.ifBlank { stringResource(R.string.design_income_no_payer) },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = RekapColor.LocalListInk,
-                )
-                Text(
-                    if (income.paidOn.isBlank()) stringResource(R.string.design_income_no_amount_date)
-                    else displayDate(income.paidOn),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RekapColor.LocalListMuted,
-                )
-                if (draft) {
-                    StatusBadge(
-                        text = stringResource(
-                            if (confirmed) R.string.design_income_confirmed else R.string.design_draft_outside_total,
-                        ),
-                        tone = if (confirmed) BadgeTone.Success else BadgeTone.Muted,
-                    )
-                }
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    if (income.amount > 0) money(income.amount) else stringResource(R.string.design_income_no_amount),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (confirmed || !draft) RekapColor.Success else RekapColor.LocalListInk,
-                )
-                if (draft) {
-                    Text(
-                        stringResource(R.string.design_draft_review),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = RekapColor.LocalListStatus,
-                    )
-                }
-            }
-        }
-    }
-    val shape = if (draft) RekapShape.DraftCard else RekapShape.TransactionCard
-    if (onClick == null) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, RekapColor.Outline),
-            content = content,
-        )
+    val date = if (income.paidOn.isBlank()) {
+        stringResource(R.string.design_income_no_amount_date)
     } else {
-        Surface(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, RekapColor.Outline),
-            content = content,
-        )
+        displayDate(income.paidOn)
     }
+    LedgerRow(
+        title = income.payerName.ifBlank { stringResource(R.string.design_income_no_payer) },
+        amount = if (income.amount > 0) remember(income.amount) { money(income.amount) } else stringResource(R.string.design_income_no_amount),
+        meta = date,
+        status = when {
+            confirmed -> stringResource(R.string.design_income_confirmed)
+            draft -> stringResource(R.string.design_draft_outside_total)
+            else -> null
+        },
+        statusColor = if (confirmed) RekapColor.Success else RekapColor.Pink,
+        onClick = onClick,
+    )
 }
+
+private object UnavailableDraft
 
 private data class IncomeEditorData(
     val income: Income,
