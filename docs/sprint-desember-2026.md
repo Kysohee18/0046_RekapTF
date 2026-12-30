@@ -1,6 +1,8 @@
 # Sprint Backlog RekapTF — Desember 2026
 
-Periode 1–31 Desember 2026 (WIB). Status diperbarui pada 4 Desember 2026 sesuai acuan SRS v0.17.
+Periode 1–31 Desember 2026 (WIB). Status awal dicatat pada 30 November 2026. Rencana OCR dan status backend diperbarui pada 2 Desember 2026.
+
+[Indeks progres mingguan](reports/sprints/README.md) · [Progres harian](reports/progress/PROGRESS_DAILY.md)
 
 **Product Goal** — Siapkan APK yang dapat mendemokan pencatatan pemasukan UMKM dari masuk akun, mencatat transaksi manual atau dari bukti, hingga memeriksa rekap dan membuka laporan.
 
