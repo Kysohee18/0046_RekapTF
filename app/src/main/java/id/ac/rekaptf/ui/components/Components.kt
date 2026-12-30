@@ -127,7 +127,7 @@ internal fun LabeledInput(
     autofillType: ContentType? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(RekapSpacing.FieldGap)) {
         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clearAndSetSemantics {})
         OutlinedTextField(
             value = value,
