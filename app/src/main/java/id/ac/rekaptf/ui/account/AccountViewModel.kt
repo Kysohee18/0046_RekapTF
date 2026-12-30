@@ -31,6 +31,15 @@ internal class AccountViewModel(
     internal val repository: RekapRepository = RekapRepository(),
     gateway: AccountGateway? = null,
 ) : ViewModel() {
+    // Keep the authenticated graph across rotation, but discard all its tab models on logout.
+    val sessionScreens = object : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+    }
+
+    override fun onCleared() {
+        sessionScreens.viewModelStore.clear()
+    }
+
     private val account: AccountGateway = gateway ?: RekapAccountGateway(repository)
     private val _state = MutableStateFlow(AccountState())
     val state = _state.asStateFlow()
