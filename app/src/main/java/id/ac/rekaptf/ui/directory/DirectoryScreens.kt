@@ -118,8 +118,8 @@ private fun DirectoryListScreen(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { search() }),
+                        trailingIcon = { TextButton(onClick = search) { Text(stringResource(R.string.search)) } },
                     )
-                    TextButton(onClick = search) { Text(stringResource(R.string.search)) }
                     PrimaryAction(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(directory.editorTitle(creating = true)), Modifier.weight(1f))
                         ForwardGlyph()
