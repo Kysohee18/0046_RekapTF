@@ -133,7 +133,7 @@ internal class EvidenceReader(context: Context) {
         kind: SupportedEvidenceKind,
     ): Any? {
         return try {
-            val crop = cropField(uri, text, field) ?: return null
+            val crop = cropField(uri, sample, text, field) ?: return null
             repositoryField(repository, crop, field, kind)
         } catch (error: CancellationException) {
             throw error
