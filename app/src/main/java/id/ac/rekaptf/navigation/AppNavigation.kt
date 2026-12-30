@@ -88,8 +88,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.ac.rekaptf.R
 import id.ac.rekaptf.data.Directory
+import id.ac.rekaptf.data.Period
 import id.ac.rekaptf.ui.account.AccountScreen
 import id.ac.rekaptf.ui.account.AccountViewModel
+import id.ac.rekaptf.ui.components.theme.RekapColor
+import id.ac.rekaptf.ui.components.theme.RekapShape
+import id.ac.rekaptf.ui.components.theme.RekapSize
+import id.ac.rekaptf.ui.components.theme.RekapSpacing
+import id.ac.rekaptf.ui.components.tabContentOnResume
 import id.ac.rekaptf.ui.components.workModel
 import id.ac.rekaptf.ui.directory.DirectoryEditorRoute
 import id.ac.rekaptf.ui.directory.DirectoryEditorViewModel
