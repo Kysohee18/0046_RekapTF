@@ -377,6 +377,38 @@ private fun IncomeDetails(data: IncomeEditorData, busy: Boolean, onEdit: () -> U
 }
 
 @Composable
+private fun IncomeAmountField(amount: String, enabled: Boolean, invalid: Boolean, onChange: (String) -> Unit) {
+    val ink = if (invalid) RekapColor.Danger else RekapColor.OnPop
+    TextField(
+        value = amount,
+        visualTransformation = RupiahTransformation,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.work_amount)) },
+        prefix = {
+            Text(stringResource(R.string.income_currency_prefix), Modifier.padding(end = RekapSpacing.Micro),
+                style = MaterialTheme.typography.titleLarge)
+        },
+        textStyle = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+        singleLine = true,
+        enabled = enabled,
+        isError = invalid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        shape = RekapShape.BentoLarge,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = RekapColor.Accent, unfocusedContainerColor = RekapColor.Accent,
+            disabledContainerColor = RekapColor.InfoSurface, errorContainerColor = RekapColor.DangerSurface,
+            focusedLabelColor = ink, unfocusedLabelColor = ink, errorLabelColor = ink,
+            focusedTextColor = ink, unfocusedTextColor = ink, errorTextColor = ink,
+            focusedPrefixColor = ink, unfocusedPrefixColor = ink, errorPrefixColor = ink,
+            cursorColor = ink, errorCursorColor = ink,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
+        ),
+    )
+}
+
+@Composable
 private fun IncomeForm(
     data: IncomeEditorData,
     drafts: Boolean,
