@@ -289,6 +289,12 @@ internal fun EvidenceRoute(
                         )
                     }
                     WorkFeedback(state)
+                    if (state.error != null && (readingKind != null || state.error?.text == R.string.error_network)) {
+                        InfoPanel(title = stringResource(if (readingKind != null) R.string.evidence_ai_failed else R.string.evidence_batch_unknown_hint))
+                        SecondaryAction(onClick = onBatchDrafts, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.evidence_batch_open_drafts))
+                        }
+                    }
                     PrimaryAction(
                         enabled = !state.loading && preview != null,
                         modifier = Modifier.fillMaxWidth(),
