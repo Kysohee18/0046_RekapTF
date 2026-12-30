@@ -454,6 +454,7 @@ private fun LazyListScope.recapSummary(
             if (recap.items.isEmpty()) {
                 EmptyState(title = stringResource(R.string.work_empty_recap))
             } else {
+                if (onOpenIncome != null) DailyIncomeBars(days)
                 SectionHeader(stringResource(R.string.design_recap_transactions))
             }
         }
