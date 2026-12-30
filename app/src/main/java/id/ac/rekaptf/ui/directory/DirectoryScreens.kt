@@ -39,6 +39,7 @@ import id.ac.rekaptf.R
 import id.ac.rekaptf.data.Directory
 import id.ac.rekaptf.data.DirectoryEntry
 import id.ac.rekaptf.ui.components.ErrorText
+import id.ac.rekaptf.ui.components.ActionRow
 import id.ac.rekaptf.ui.components.FormPage
 import id.ac.rekaptf.ui.components.ForwardGlyph
 import id.ac.rekaptf.ui.components.InfoPanel
