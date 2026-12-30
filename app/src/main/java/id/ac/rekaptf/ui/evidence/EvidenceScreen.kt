@@ -90,19 +90,44 @@ internal fun EvidenceRoute(
     WorkOutcomeEffect(model) { result -> if (result is WorkOutcome.Draft) onDraft(result.id) }
     val context = LocalContext.current
     val reader = remember(context) { EvidenceReader(context.applicationContext) }
+    val batch: EvidenceBatchViewModel = viewModel(factory = viewModelFactory { initializer { EvidenceBatchViewModel() } })
+    val batchState by batch.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var selection by rememberSaveable { mutableIntStateOf(0) }
+    var tooMany by rememberSaveable { mutableStateOf(false) }
     var demo by remember { mutableStateOf<Boolean?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
+    val local = BuildConfig.REKAP_LOCAL_OCR
+    val select: (List<Uri>) -> Unit = { picked ->
+        val unique = picked.distinct()
+        if (unique.size > MaxEvidenceImages) {
+            tooMany = true
+        } else if (unique.isNotEmpty()) {
+            tooMany = false
             model.clearError()
-            selected = uri.toString()
+            if (unique.size == 1) {
+                batch.setSelection(emptyList())
+                selected = unique.single().toString()
+            } else if (local) {
+                selected = null
+                batch.setSelection(unique)
+            }
             selection++
         }
     }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) select(listOf(uri))
+    }
+    val batchPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(MaxEvidenceImages),
+        select,
+    )
     LaunchedEffect(selected, selection) {
         val currentSelection = selection
         selected?.let { uri ->
+            val previous = model.state.value
+            if ((previous.value as? EvidencePreview)?.selection == currentSelection || previous.busy) {
+                return@LaunchedEffect
+            }
             model.load(R.string.work_error_image) { EvidencePreview(currentSelection, reader.preview(Uri.parse(uri))) }
         }
     }
