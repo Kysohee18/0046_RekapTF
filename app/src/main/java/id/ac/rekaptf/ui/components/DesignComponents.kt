@@ -35,12 +35,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.ac.rekaptf.R
 import id.ac.rekaptf.ui.components.theme.RekapColor
+import id.ac.rekaptf.ui.components.theme.RekapFigures
 import id.ac.rekaptf.ui.components.theme.RekapShape
 import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
+import id.ac.rekaptf.ui.components.theme.RekapTextSize
 
 internal enum class BadgeTone { Success, Info, Muted, Danger }
 
