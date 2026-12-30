@@ -58,6 +58,7 @@ internal fun PageTitle(title: String, modifier: Modifier = Modifier) {
     Text(title, style = MaterialTheme.typography.headlineSmall, modifier = modifier.semantics { heading() })
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PrimaryAction(
     onClick: () -> Unit,
