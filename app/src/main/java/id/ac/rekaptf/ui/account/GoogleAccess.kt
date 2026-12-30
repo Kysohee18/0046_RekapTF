@@ -28,7 +28,9 @@ import id.ac.rekaptf.data.GoogleSignInFailed
 import id.ac.rekaptf.data.GoogleSignInUnavailable
 import id.ac.rekaptf.data.GoogleSignInUnreadable
 import id.ac.rekaptf.ui.components.Message
-import id.ac.rekaptf.ui.components.SecondaryAction
+import id.ac.rekaptf.ui.components.theme.RekapColor
+import id.ac.rekaptf.ui.components.theme.RekapShape
+import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
