@@ -1,0 +1,77 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+index ac8554d..8d036ab 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+@@ -90,10 +90,6 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+                         nav.navigate(EvidencePath) { launchSingleTop = true }
+                     }
+                 }) else null,
+-                onAddManual = if (!drafts) ({
+-                    // Jalur tambah manual: entri asal harus aktif; pola rute + ID dijaga helper.
+-                    if (nav.currentBackStackEntry == entry) nav.openManualIncome()
+-                }) else null,
+             )
+         }
+         composable("$path/{$IdArg}") { entry ->
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+index b39d337..ff4b3f9 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/home/HomeScreen.kt
+@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.Directory
+@@ -32,7 +31,6 @@ import id.ac.rekaptf.ui.components.FormPage
+ import id.ac.rekaptf.ui.components.HeroSummary
+ import id.ac.rekaptf.ui.components.InfoPanel
+ import id.ac.rekaptf.ui.components.PageTitle
+-import id.ac.rekaptf.ui.components.PrimaryAction
+ import id.ac.rekaptf.ui.components.Progress
+ import id.ac.rekaptf.ui.components.ScreenBar
+ import id.ac.rekaptf.ui.components.SectionHeader
+@@ -114,10 +112,6 @@ internal fun HomeScreen(
+             )
+         }
+         MonthlySummary(summary, onRetrySummary, onRecap)
+-        PrimaryAction(onClick = onEvidence, modifier = Modifier.fillMaxWidth()) {
+-            Text(stringResource(R.string.home_add_evidence), Modifier.weight(1f))
+-            Text("→", Modifier.clearAndSetSemantics { })
+-        }
+         DraftsPanel(summary, onDrafts)
+         CategoryComposition(summary, onRecap)
+         val data = summary.value as? HomeData
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+index 8e4f99f..b264779 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+@@ -90,7 +90,6 @@ internal fun IncomeListRoute(
+     onBack: () -> Unit,
+     onOpen: (String) -> Unit,
+     onAddEvidence: (() -> Unit)? = null,
+-    onAddManual: (() -> Unit)? = null,
+ ) {
+     val model = workModel(onExpired)
+     val state by model.state.collectAsStateWithLifecycle()
+@@ -142,18 +141,6 @@ internal fun IncomeListRoute(
+                         )
+                     }
+                     PageTitle(stringResource(if (drafts) R.string.work_drafts else R.string.design_income_title))
+-                    if (onAddEvidence != null) {
+-                        PrimaryAction(onClick = onAddEvidence, modifier = Modifier.fillMaxWidth()) {
+-                            Text(stringResource(R.string.design_evidence_select), Modifier.weight(1f))
+-                            ForwardGlyph()
+-                        }
+-                    }
+-                    if (onAddManual != null) {
+-                        PrimaryAction(onClick = onAddManual, modifier = Modifier.fillMaxWidth()) {
+-                            Text(stringResource(R.string.manual_income_title), Modifier.weight(1f))
+-                            ForwardGlyph()
+-                        }
+-                    }
+                     LabeledInput(
+                         value = input,
+                         onValueChange = { input = it },
