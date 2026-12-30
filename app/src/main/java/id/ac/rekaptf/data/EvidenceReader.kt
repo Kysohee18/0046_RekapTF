@@ -109,26 +109,16 @@ internal class EvidenceReader(context: Context) {
         fields: EvidenceFields,
         repository: RekapRepository,
         kind: SupportedEvidenceKind,
+        text: Text,
+        sample: Int,
     ): EvidenceFields {
-        val bitmap = decode(uri, maxSide = 4096, maxPixels = 2_500_000L)
-        val text = try {
-            recognize(bitmap)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: SessionExpired) {
-            throw error
-        } catch (_: Exception) {
-            return fields
-        } finally {
-            bitmap.recycle()
-        }
         var resolved = fields
         if (resolved.amount == null) {
-            val value = recoverField(uri, text, repository, "amount", kind)
+            val value = recoverField(uri, sample, text, repository, "amount", kind)
             if (value is Number && value.toLong() > 0) resolved = resolved.copy(amount = value.toLong())
         }
         if (resolved.paidOn.isEmpty()) {
-            val value = recoverField(uri, text, repository, "paidOn", kind)
+            val value = recoverField(uri, sample, text, repository, "paidOn", kind)
             if (value is String) normalizeEvidenceDate(value)?.let { resolved = resolved.copy(paidOn = it) }
         }
         return resolved
