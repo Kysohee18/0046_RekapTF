@@ -396,3 +396,112 @@ internal fun ForwardGlyph() {
 internal fun HairLine(modifier: Modifier = Modifier) {
     Spacer(modifier.fillMaxWidth().heightIn(min = 1.dp).background(RekapColor.Outline))
 }
+
+/** Garis buku besar: lebih redup dari Outline agar isi tetap menonjol. */
+@Composable
+internal fun LedgerRule(modifier: Modifier = Modifier) {
+    Spacer(modifier.fillMaxWidth().heightIn(min = 1.dp).background(RekapColor.Hairline))
+}
+
+/** Nominal rupiah rata kanan dengan angka tabular agar kolom nominal sejajar. */
+@Composable
+internal fun Amount(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleSmall.copy(
+        fontSize = RekapTextSize.Amount,
+        fontWeight = FontWeight.Bold,
+    ),
+    color: Color = RekapColor.Ink,
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = style.copy(fontFeatureSettings = RekapFigures.Tabular),
+        color = color,
+        textAlign = TextAlign.End,
+    )
+}
+
+/**
+ * Satu baris buku besar: keterangan dua baris di kiri, nominal dan status di
+ * kanan. Dipakai daftar transaksi, draf, dan rekap tanpa kartu berbingkai.
+ */
+@Composable
+internal fun LedgerRow(
+    title: String,
+    amount: String,
+    meta: String? = null,
+    status: String? = null,
+    statusColor: Color = RekapColor.Success,
+    onClick: (() -> Unit)? = null,
+) {
+    val content: @Composable ColumnScope.() -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch)
+                .background(RekapColor.Surface, RekapShape.Panel).padding(RekapSpacing.Card),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = RekapColor.Ink)
+                meta?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RekapColor.MutedText,
+                        maxLines = 2,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+                Amount(amount)
+                status?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = statusColor)
+                }
+            }
+        }
+        Spacer(Modifier.heightIn(min = RekapSpacing.Micro))
+    }
+    if (onClick == null) {
+        Column(Modifier.fillMaxWidth(), content = content)
+    } else {
+        Column(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+            content = content,
+        )
+    }
+}
+
+/** Aksi data usaha dan laporan. */
+@Composable
+internal fun ActionRow(
+    label: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    accent: Color? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(vertical = RekapSpacing.TextGap)
+            .clip(RekapShape.Panel).background(accent ?: RekapColor.Surface)
+            .heightIn(min = RekapSize.Touch)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(RekapSpacing.Card),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (accent != null) RekapColor.OnPop else if (enabled) RekapColor.Ink else RekapColor.MutedText,
+            )
+            detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = RekapColor.MutedText)
+            }
+        }
+        RekapGlyph(RekapIcon.ChevronRight, Modifier.size(RekapSize.IconSmall), if (accent == null) RekapColor.Ink else RekapColor.OnPop)
+    }
+}
