@@ -97,10 +97,13 @@ internal fun SecondaryAction(
         onClick = onClick,
         modifier = modifier.heightIn(min = RekapSize.Action),
         enabled = enabled,
-        shape = MaterialTheme.shapes.small,
+        shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
-        border = BorderStroke(1.dp, colors.onSurface.copy(alpha = if (enabled) 1f else 0.24f)),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        border = BorderStroke(RekapSize.StrokeHairline, colors.onSurface.copy(alpha = if (enabled) 1f else 0.24f)),
+        contentPadding = PaddingValues(
+            horizontal = RekapSpacing.ActionHorizontal,
+            vertical = RekapSpacing.ActionVertical,
+        ),
         content = content,
     )
 }
