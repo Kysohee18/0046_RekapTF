@@ -241,6 +241,7 @@ private fun HomeNavigation(
                     state = state,
                     business = business,
                     onBack = { nav.popBackStack() },
+                    onWallets = { nav.navigate(WalletsPath) { launchSingleTop = true } },
                     onCategories = { nav.navigate(Directory.Categories.path) { launchSingleTop = true } },
                     onPayers = { nav.navigate(Directory.Payers.path) { launchSingleTop = true } },
                     onSavedRecaps = { nav.navigate(SavedPath) { launchSingleTop = true } },
