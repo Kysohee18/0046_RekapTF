@@ -590,8 +590,11 @@ private fun IncomeForm(
         val save: () -> Unit = {
             fields(false)?.let { income ->
                 model.act(R.string.work_error_save) {
-                    repository.saveIncome(drafts, income)
-                    WorkOutcome.Back
+                    if (creatingManual) WorkOutcome.Confirmed(repository.createManualIncome(income, manualRequestId).id)
+                    else {
+                        repository.saveIncome(drafts, income)
+                        WorkOutcome.Back
+                    }
                 }
             }
         }
