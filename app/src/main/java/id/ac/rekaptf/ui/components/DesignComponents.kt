@@ -292,6 +292,7 @@ internal fun EmptyState(title: String, body: String? = null, actionLabel: String
 }
 
 /** Pemilih segmen periode atau filter. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun <T> ChipSelector(
     options: List<T>,
