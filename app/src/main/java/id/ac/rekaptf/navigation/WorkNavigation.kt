@@ -191,7 +191,12 @@ internal fun NavGraphBuilder.workRoutes(
     composable("$SavedPath/{$IdArg}") { entry ->
         val id = entry.arguments?.getString(IdArg) ?: return@composable
         SavedRecapEditorRoute(repository, id.takeUnless { it == NewRecap }, expired, back) { savedId ->
-            nav.navigate(itemPath("$RecapPath/$SavedPath", savedId)) { launchSingleTop = true }
+            if (nav.currentBackStackEntry == entry) {
+                nav.navigate(itemPath("$RecapPath/$SavedPath", savedId)) {
+                    popUpTo(SavedPath)
+                    launchSingleTop = true
+                }
+            }
         }
     }
     composable(SnapshotPath) {
