@@ -1,0 +1,1191 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+index 8d036ab..6d79da1 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+@@ -1,6 +1,8 @@
+ package id.ac.rekaptf.navigation
+ 
+ import android.net.Uri
++import androidx.compose.runtime.getValue
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.navigation.NavGraphBuilder
+ import androidx.navigation.NavHostController
+ import androidx.navigation.compose.composable
+@@ -18,6 +20,9 @@ internal const val DraftsPath = "drafts"
+ internal const val TransactionsPath = "transactions"
+ internal const val RecapPath = "recap"
+ 
++// Nilai ini harus sama dengan rute Data dan akun private di AppNavigation.kt.
++private const val DataAccountPath = "data-account"
++
+ internal const val SavedPath = "saved-recaps"
+ internal const val SnapshotPath = "snapshot"
+ private const val IdArg = "id"
+@@ -77,20 +82,27 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+     for (path in listOf(DraftsPath, TransactionsPath)) {
+         val drafts = path == DraftsPath
+         composable(path) { entry ->
+-            IncomeListRoute(
+-                repository, drafts, expired, back,
+-                onOpen = { id ->
+-                    // Entri asal masih aktif + pola "path/{id}" + ID konkret; ketukan ganda diabaikan.
+-                    if (nav.currentBackStackEntry == entry && !nav.isShowing("$path/{$IdArg}", id)) {
+-                        nav.navigate(itemPath(path, id)) { launchSingleTop = true }
+-                    }
+-                },
+-                onAddEvidence = if (drafts) ({
+-                    if (nav.currentBackStackEntry == entry && nav.currentDestination?.route != EvidencePath) {
+-                        nav.navigate(EvidencePath) { launchSingleTop = true }
+-                    }
+-                }) else null,
+-            )
++            val open: (String) -> Unit = { id ->
++                // Entri asal masih aktif + pola "path/{id}" + ID konkret; ketukan ganda diabaikan.
++                if (nav.currentBackStackEntry == entry && !nav.isShowing("$path/{$IdArg}", id)) {
++                    nav.navigate(itemPath(path, id)) { launchSingleTop = true }
++                }
++            }
++            if (drafts) {
++                val accountState by account.state.collectAsStateWithLifecycle()
++                IncomeListRoute(
++                    repository, drafts, expired, back,
++                    onOpen = open,
++                    businessName = accountState.businessName.orEmpty(),
++                    onManage = {
++                        if (nav.currentDestination?.route != DataAccountPath) {
++                            nav.navigate(DataAccountPath) { launchSingleTop = true }
++                        }
++                    },
++                )
++            } else {
++                IncomeListRoute(repository, drafts, expired, back, onOpen = open)
++            }
+         }
+         composable("$path/{$IdArg}") { entry ->
+             val id = entry.arguments?.getString(IdArg) ?: return@composable
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+new file mode 100644
+index 0000000..55ad92b
+--- /dev/null
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/DraftListScreen.kt
+@@ -0,0 +1,886 @@
++package id.ac.rekaptf.ui.income
++
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.RowScope
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.selection.selectableGroup
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.ui.draw.clip
++import androidx.compose.foundation.text.BasicTextField
++import androidx.compose.foundation.text.KeyboardActions
++import androidx.compose.foundation.text.KeyboardOptions
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.CornerRadius
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.StrokeJoin
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.role
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.input.ImeAction
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import id.ac.rekaptf.R
++import id.ac.rekaptf.data.Income
++import id.ac.rekaptf.data.MandiriSource
++import id.ac.rekaptf.data.displayDate
++import id.ac.rekaptf.data.money
++import id.ac.rekaptf.ui.components.WorkState
++import id.ac.rekaptf.ui.components.theme.RekapColor
++import id.ac.rekaptf.ui.components.theme.RekapFigures
++import id.ac.rekaptf.ui.components.theme.RekapShape
++import id.ac.rekaptf.ui.components.theme.RekapSize
++import id.ac.rekaptf.ui.components.theme.RekapSpacing
++
++internal enum class DraftFilter { All, NeedsReview }
++
++/**
++ * Draf memakai susunan Stitch `draf_*`: header identitas usaha tanpa Back,
++ * pencarian pill, filter tersegmen, pengelompokan tanggal, dan baris 80 dp.
++ * Varian ini hanya dipakai untuk daftar draf; Transaksi tetap memakai
++ * `IncomeListRoute` versi lama.
++ */
++@Composable
++internal fun DraftListScreen(
++    business: String,
++    state: WorkState,
++    input: String,
++    onInput: (String) -> Unit,
++    query: String,
++    onSearch: () -> Unit,
++    onClearSearch: () -> Unit,
++    filter: DraftFilter,
++    onFilter: (DraftFilter) -> Unit,
++    entries: List<Income>,
++    onRetry: () -> Unit,
++    onOpen: (String) -> Unit,
++    onManage: (() -> Unit)?,
++) {
++    val pending = entries.count { it.status != "converted" }
++    val visible = if (filter == DraftFilter.NeedsReview) {
++        entries.filter { it.status != "converted" }
++    } else {
++        entries
++    }
++    val loading = state.loading || (state.value == null && state.error == null)
++
++    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
++        Column(
++            Modifier.widthIn(max = RekapSize.MaxContentWidth).fillMaxSize(),
++        ) {
++            DraftHeader(business, onManage)
++            Column(
++                Modifier
++                    .fillMaxWidth()
++                    .weight(1f)
++                    .padding(horizontal = RekapSpacing.Page),
++            ) {
++                Text(
++                    stringResource(R.string.draf_title),
++                    style = MaterialTheme.typography.headlineSmall.copy(
++                        fontSize = 28.sp,
++                        lineHeight = 36.sp,
++                    ),
++                    color = RekapColor.Ink,
++                    modifier = Modifier.semantics { heading() },
++                )
++                Spacer(Modifier.height(RekapSpacing.Page))
++                when {
++                    loading -> {
++                        DraftLoadingBanner()
++                        Spacer(Modifier.height(RekapSpacing.Small))
++                        DraftSkeletons()
++                    }
++                    state.error != null -> Box(
++                        Modifier.fillMaxWidth().weight(1f),
++                        contentAlignment = Alignment.Center,
++                    ) {
++                        DraftErrorState(
++                            detail = state.error?.detail,
++                            onRetry = onRetry,
++                        )
++                    }
++                    else -> {
++                        DraftSearchBar(
++                            value = input,
++                            onValueChange = onInput,
++                            onSearch = onSearch,
++                            onClear = onClearSearch,
++                        )
++                        Spacer(Modifier.height(RekapSpacing.Page))
++                        DraftFilterTabs(
++                            pending = pending,
++                            total = entries.size,
++                            selected = filter,
++                            onSelect = onFilter,
++                        )
++                        if (filter == DraftFilter.NeedsReview && pending > 0) {
++                            Spacer(Modifier.height(RekapSpacing.Page))
++                            DraftPendingNotice(pending)
++                        }
++                        Spacer(Modifier.height(RekapSpacing.Page))
++                        when {
++                            visible.isNotEmpty() -> DraftList(
++                                visible = visible,
++                                onOpen = onOpen,
++                                modifier = Modifier.weight(1f),
++                            )
++                            entries.isEmpty() && query.isNotBlank() -> DraftCenteredState(
++                                icon = DraftIcon.SearchOff,
++                                title = stringResource(R.string.draf_search_empty_title),
++                                body = stringResource(R.string.draf_search_empty_body),
++                                containerColor = RekapColor.InfoSurface,
++                                contentColor = RekapColor.Ink,
++                                modifier = Modifier.weight(1f),
++                            )
++                            entries.isEmpty() -> DraftCenteredState(
++                                icon = DraftIcon.Document,
++                                title = stringResource(R.string.draf_empty_title),
++                                body = stringResource(R.string.draf_empty_body),
++                                containerColor = RekapColor.InfoSurface,
++                                contentColor = RekapColor.Ink,
++                                modifier = Modifier.weight(1f),
++                            )
++                            query.isNotBlank() -> DraftCenteredState(
++                                icon = DraftIcon.SearchOff,
++                                title = stringResource(R.string.draf_search_empty_title),
++                                body = stringResource(R.string.draf_search_empty_body),
++                                containerColor = RekapColor.InfoSurface,
++                                contentColor = RekapColor.Ink,
++                                modifier = Modifier.weight(1f),
++                            )
++                            else -> DraftCenteredState(
++                                icon = DraftIcon.Document,
++                                title = stringResource(R.string.draf_review_empty_title),
++                                body = stringResource(R.string.draf_review_empty_body),
++                                containerColor = RekapColor.InfoSurface,
++                                contentColor = RekapColor.Ink,
++                                modifier = Modifier.weight(1f),
++                            )
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
++
++/** Header tab Draf Stitch: logo receipt, RekapTF, nama usaha, ikon akun. */
++@Composable
++private fun DraftHeader(business: String, onManage: (() -> Unit)?) {
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .padding(start = RekapSpacing.Page, end = RekapSpacing.Page, top = RekapSpacing.Page, bottom = RekapSpacing.Tight),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++    ) {
++        Box(
++            Modifier
++                .size(40.dp)
++                .background(RekapColor.Ink, RekapShape.Panel),
++            contentAlignment = Alignment.Center,
++        ) {
++            DraftGlyph(DraftIcon.Receipt, Modifier.size(22.dp), RekapColor.Accent)
++        }
++        Column(
++            Modifier.weight(1f),
++            verticalArrangement = Arrangement.spacedBy(2.dp),
++        ) {
++            Text(
++                stringResource(R.string.app_name),
++                style = MaterialTheme.typography.labelMedium.copy(
++                    fontSize = 12.sp,
++                    lineHeight = 16.sp,
++                    fontWeight = FontWeight.SemiBold,
++                ),
++                color = RekapColor.MutedText,
++            )
++            if (business.isNotBlank()) {
++                Text(
++                    business,
++                    style = MaterialTheme.typography.titleMedium.copy(
++                        fontSize = 16.sp,
++                        lineHeight = 24.sp,
++                    ),
++                    color = RekapColor.Ink,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++        }
++        onManage?.let { manage ->
++            val label = stringResource(R.string.shell_data_account)
++            Surface(
++                onClick = manage,
++                modifier = Modifier
++                    .size(RekapSize.Touch)
++                    .semantics { contentDescription = label },
++                shape = CircleShape,
++                color = RekapColor.Panel,
++                contentColor = RekapColor.Ink,
++            ) {
++                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                    DraftGlyph(DraftIcon.Account, Modifier.size(24.dp), RekapColor.Ink)
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun DraftSearchBar(
++    value: String,
++    onValueChange: (String) -> Unit,
++    onSearch: () -> Unit,
++    onClear: () -> Unit,
++) {
++    val hint = stringResource(R.string.draf_search_hint)
++    val searchLabel = stringResource(R.string.search)
++    val clearLabel = stringResource(R.string.income_clear_filter)
++    Surface(
++        modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
++        shape = CircleShape,
++        color = MaterialTheme.colorScheme.surfaceContainerHigh,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier.fillMaxWidth(),
++            verticalAlignment = Alignment.CenterVertically,
++        ) {
++            Box(
++                Modifier
++                    .size(RekapSize.Touch)
++                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSearch)
++                    .semantics { contentDescription = searchLabel },
++                contentAlignment = Alignment.Center,
++            ) {
++                DraftGlyph(DraftIcon.Search, Modifier.size(20.dp), RekapColor.MutedText)
++            }
++            BasicTextField(
++                value = value,
++                onValueChange = onValueChange,
++                modifier = Modifier
++                    .weight(1f)
++                    .semantics { contentDescription = hint },
++                textStyle = MaterialTheme.typography.bodyMedium.copy(color = RekapColor.Ink),
++                singleLine = true,
++                cursorBrush = SolidColor(RekapColor.Ink),
++                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
++                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
++                decorationBox = { inner ->
++                    Box(contentAlignment = Alignment.CenterStart) {
++                        if (value.isEmpty()) {
++                            Text(
++                                hint,
++                                style = MaterialTheme.typography.bodyMedium,
++                                color = RekapColor.MutedText,
++                                maxLines = 1,
++                                overflow = TextOverflow.Ellipsis,
++                            )
++                        }
++                        inner()
++                    }
++                },
++            )
++            if (value.isNotEmpty()) {
++                Box(
++                    Modifier
++                        .size(RekapSize.Touch)
++                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClear)
++                        .semantics { contentDescription = clearLabel },
++                    contentAlignment = Alignment.Center,
++                ) {
++                    DraftGlyph(DraftIcon.Close, Modifier.size(20.dp), RekapColor.MutedText)
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun DraftFilterTabs(
++    pending: Int,
++    total: Int,
++    selected: DraftFilter,
++    onSelect: (DraftFilter) -> Unit,
++) {
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .background(RekapColor.Panel, CircleShape)
++            .padding(RekapSpacing.Micro)
++            .selectableGroup(),
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++    ) {
++        DraftFilterTab(
++            selected = selected == DraftFilter.NeedsReview,
++            label = stringResource(R.string.draf_filter_review, pending),
++            onClick = { onSelect(DraftFilter.NeedsReview) },
++        )
++        DraftFilterTab(
++            selected = selected == DraftFilter.All,
++            label = stringResource(R.string.draf_filter_all, total),
++            onClick = { onSelect(DraftFilter.All) },
++        )
++    }
++}
++
++@Composable
++private fun RowScope.DraftFilterTab(selected: Boolean, label: String, onClick: () -> Unit) {
++    Row(
++        Modifier
++            .weight(1f)
++            .heightIn(min = RekapSize.Touch)
++            .clip(CircleShape)
++            .background(if (selected) RekapColor.Ink else Color.Transparent)
++            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
++            .padding(horizontal = RekapSpacing.Small),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro, Alignment.CenterHorizontally),
++    ) {
++        if (selected) {
++            DraftGlyph(DraftIcon.Check, Modifier.size(18.dp), Color.White)
++        }
++        Text(
++            label,
++            style = MaterialTheme.typography.labelLarge,
++            color = if (selected) Color.White else RekapColor.MutedText,
++            maxLines = 1,
++            overflow = TextOverflow.Ellipsis,
++        )
++    }
++}
++
++@Composable
++private fun DraftPendingNotice(pending: Int) {
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.TransactionCard,
++        color = RekapColor.InfoSurface,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            DraftGlyph(DraftIcon.Info, Modifier.size(20.dp), RekapColor.Ink)
++            Text(
++                stringResource(R.string.draf_pending_notice, pending),
++                style = MaterialTheme.typography.bodySmall,
++                color = RekapColor.Ink,
++            )
++        }
++    }
++}
++
++@Composable
++private fun DraftLoadingBanner() {
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.TransactionCard,
++        color = RekapColor.InfoSurface,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            DraftGlyph(DraftIcon.Hourglass, Modifier.size(20.dp), RekapColor.Ink)
++            Text(
++                stringResource(R.string.draf_loading),
++                style = MaterialTheme.typography.labelLarge,
++                color = RekapColor.Ink,
++                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
++            )
++        }
++    }
++}
++
++@Composable
++private fun DraftSkeletons() {
++    val high = MaterialTheme.colorScheme.surfaceContainerHigh
++    Column(
++        Modifier.fillMaxWidth().clearAndSetSemantics { },
++        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++    ) {
++        DraftSkeletonRow(first = true, last = false, high = high, titleWidth = 128.dp, metaWidth = 96.dp)
++        DraftSkeletonRow(first = false, last = false, high = high, titleWidth = 160.dp, metaWidth = 112.dp)
++        DraftSkeletonRow(first = false, last = true, high = high, titleWidth = 112.dp, metaWidth = 80.dp)
++    }
++}
++
++@Composable
++private fun DraftSkeletonRow(
++    first: Boolean,
++    last: Boolean,
++    high: Color,
++    titleWidth: Dp,
++    metaWidth: Dp,
++) {
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .heightIn(min = 80.dp)
++            .background(RekapColor.Panel, draftRowShape(first, last))
++            .padding(RekapSpacing.Card),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++    ) {
++        Box(
++            Modifier
++                .size(width = 48.dp, height = 56.dp)
++                .background(high, RekapShape.Panel),
++        )
++        Column(
++            Modifier.weight(1f),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++        ) {
++            Box(Modifier.height(16.dp).width(titleWidth).background(high, CircleShape))
++            Box(Modifier.height(12.dp).width(metaWidth).background(high, CircleShape))
++        }
++    }
++}
++
++@Composable
++private fun DraftErrorState(detail: String?, onRetry: () -> Unit) {
++    DraftCenteredState(
++        icon = DraftIcon.Alert,
++        title = stringResource(R.string.draf_error_title),
++        body = detail ?: stringResource(R.string.draf_error_body),
++        containerColor = MaterialTheme.colorScheme.errorContainer,
++        contentColor = MaterialTheme.colorScheme.onErrorContainer,
++        action = { DraftRetryAction(onRetry) },
++    )
++}
++
++@Composable
++private fun DraftRetryAction(onRetry: () -> Unit) {
++    Surface(
++        onClick = onRetry,
++        shape = RekapShape.Badge,
++        color = RekapColor.Accent,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier
++                .heightIn(min = RekapSize.Touch)
++                .padding(horizontal = RekapSpacing.Section, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++        ) {
++            DraftGlyph(DraftIcon.Refresh, Modifier.size(20.dp), RekapColor.Ink)
++            Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge)
++        }
++    }
++}
++
++@Composable
++private fun DraftCenteredState(
++    icon: DraftIcon,
++    title: String,
++    body: String,
++    containerColor: Color,
++    contentColor: Color,
++    modifier: Modifier = Modifier,
++    action: (@Composable () -> Unit)? = null,
++) {
++    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
++        Column(
++            Modifier.padding(horizontal = RekapSpacing.Page, vertical = 32.dp),
++            horizontalAlignment = Alignment.CenterHorizontally,
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            Box(
++                Modifier.size(64.dp).background(containerColor, CircleShape),
++                contentAlignment = Alignment.Center,
++            ) {
++                DraftGlyph(icon, Modifier.size(32.dp), contentColor)
++            }
++            Column(
++                Modifier.widthIn(max = 280.dp),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++            ) {
++                Text(
++                    title,
++                    style = MaterialTheme.typography.titleLarge.copy(
++                        fontSize = 22.sp,
++                        lineHeight = 28.sp,
++                        fontWeight = FontWeight.SemiBold,
++                    ),
++                    color = RekapColor.Ink,
++                    textAlign = TextAlign.Center,
++                    modifier = Modifier.semantics { heading() },
++                )
++                Text(
++                    body,
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = RekapColor.MutedText,
++                    textAlign = TextAlign.Center,
++                )
++            }
++            if (action != null) {
++                action()
++            }
++        }
++    }
++}
++
++@Composable
++private fun DraftList(visible: List<Income>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
++    val grouped = visible.groupBy { it.paidOn }
++    LazyColumn(
++        modifier = modifier.fillMaxWidth(),
++        contentPadding = PaddingValues(bottom = RekapSpacing.Section),
++        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++    ) {
++        grouped.entries.forEachIndexed { groupIndex, (date, items) ->
++            item(key = "date-$date") {
++                DraftDateHeader(date, top = if (groupIndex == 0) 0.dp else RekapSpacing.Page)
++            }
++            itemsIndexed(items = items, key = { _, income -> income.id }) { index, income ->
++                DraftRow(
++                    income = income,
++                    first = index == 0,
++                    last = index == items.lastIndex,
++                    onClick = { onOpen(income.id) },
++                )
++            }
++        }
++    }
++}
++
++@Composable
++private fun DraftDateHeader(date: String, top: Dp) {
++    Text(
++        if (date.isBlank()) stringResource(R.string.draf_date_missing) else displayDate(date),
++        style = MaterialTheme.typography.labelMedium.copy(
++            fontSize = 12.sp,
++            lineHeight = 16.sp,
++            fontWeight = FontWeight.SemiBold,
++        ),
++        color = RekapColor.MutedText,
++        modifier = Modifier.fillMaxWidth().padding(top = top, bottom = RekapSpacing.Small),
++    )
++}
++
++@Composable
++private fun DraftRow(income: Income, first: Boolean, last: Boolean, onClick: () -> Unit) {
++    val confirmed = income.status == "converted"
++    val incomplete = !confirmed && (income.amount <= 0 || income.paidOn.isBlank())
++    Surface(
++        onClick = onClick,
++        modifier = Modifier
++            .fillMaxWidth()
++            .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button },
++        shape = draftRowShape(first, last),
++        color = RekapColor.Panel,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            Modifier
++                .fillMaxWidth()
++                .heightIn(min = 80.dp)
++                .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Tight),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            Box(
++                Modifier
++                    .size(width = 48.dp, height = 56.dp)
++                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RekapShape.Panel),
++                contentAlignment = Alignment.Center,
++            ) {
++                DraftGlyph(DraftIcon.Document, Modifier.size(24.dp), RekapColor.MutedText)
++            }
++            Column(
++                Modifier.weight(1f),
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++            ) {
++                Text(
++                    draftTitle(income),
++                    style = MaterialTheme.typography.titleSmall,
++                    color = RekapColor.Ink,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++                draftMeta(income, confirmed)?.let { meta ->
++                    Text(
++                        meta,
++                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
++                        color = RekapColor.MutedText,
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis,
++                    )
++                }
++                DraftStatusChip(confirmed = confirmed, incomplete = incomplete)
++            }
++            Row(
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++            ) {
++                if (income.amount > 0) {
++                    Text(
++                        money(income.amount),
++                        style = MaterialTheme.typography.titleMedium.copy(
++                            fontSize = 16.sp,
++                            lineHeight = 24.sp,
++                            fontFeatureSettings = RekapFigures.Tabular,
++                        ),
++                        color = RekapColor.Ink,
++                        maxLines = 1,
++                    )
++                }
++                DraftGlyph(DraftIcon.ChevronRight, Modifier.size(20.dp), RekapColor.MutedText)
++            }
++        }
++    }
++}
++
++@Composable
++private fun draftTitle(income: Income): String = when {
++    income.source == MandiriSource -> stringResource(R.string.draf_source_livin)
++    income.source == "Manual" -> stringResource(R.string.draf_source_manual)
++    income.source.isNotBlank() -> income.source
++    else -> stringResource(R.string.draf_source_evidence)
++}
++
++@Composable
++private fun draftMeta(income: Income, confirmed: Boolean): String? = when {
++    confirmed -> income.payerName.takeIf { it.isNotBlank() }
++    income.amount <= 0 && income.paidOn.isBlank() -> stringResource(R.string.draf_amount_date_missing)
++    income.amount <= 0 -> stringResource(R.string.draf_amount_missing)
++    income.paidOn.isBlank() -> stringResource(R.string.draf_date_missing)
++    income.payerName.isNotBlank() -> income.payerName
++    else -> stringResource(R.string.design_income_no_payer)
++}
++
++@Composable
++private fun DraftStatusChip(confirmed: Boolean, incomplete: Boolean) {
++    val background: Color
++    val foreground: Color
++    val icon: DraftIcon
++    val text: String
++    when {
++        confirmed -> {
++            background = MaterialTheme.colorScheme.surfaceContainerHigh
++            foreground = RekapColor.Ink
++            icon = DraftIcon.Check
++            text = stringResource(R.string.design_income_confirmed)
++        }
++        incomplete -> {
++            background = MaterialTheme.colorScheme.errorContainer
++            foreground = MaterialTheme.colorScheme.onErrorContainer
++            icon = DraftIcon.Alert
++            text = stringResource(R.string.draf_status_review)
++        }
++        else -> {
++            background = RekapColor.InfoSurface
++            foreground = RekapColor.Ink
++            icon = DraftIcon.Clock
++            text = stringResource(R.string.draf_status_review)
++        }
++    }
++    Row(
++        Modifier
++            .background(background, RekapShape.Square)
++            .padding(horizontal = RekapSpacing.Small, vertical = RekapSpacing.Micro),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++    ) {
++        DraftGlyph(icon, Modifier.size(14.dp), foreground)
++        Text(
++            text,
++            style = MaterialTheme.typography.labelMedium.copy(
++                fontSize = 12.sp,
++                lineHeight = 16.sp,
++                fontWeight = FontWeight.SemiBold,
++            ),
++            color = foreground,
++            maxLines = 1,
++        )
++    }
++}
++
++private fun draftRowShape(first: Boolean, last: Boolean): RoundedCornerShape = RoundedCornerShape(
++    topStart = if (first) 16.dp else 4.dp,
++    topEnd = if (first) 16.dp else 4.dp,
++    bottomStart = if (last) 16.dp else 4.dp,
++    bottomEnd = if (last) 16.dp else 4.dp,
++)
++
++/**
++ * Ikon Stitch digambar dengan Canvas karena Material Symbols belum menjadi
++ * dependency proyek. Semua ikon dekoratif; teks di sekitarnya membawa makna.
++ */
++private enum class DraftIcon {
++    Receipt,
++    Account,
++    Search,
++    Close,
++    Check,
++    ChevronRight,
++    Info,
++    Hourglass,
++    Refresh,
++    Alert,
++    Clock,
++    Document,
++    SearchOff,
++}
++
++@Composable
++private fun DraftGlyph(icon: DraftIcon, modifier: Modifier = Modifier, tint: Color) {
++    Canvas(modifier) {
++        val unit = size.minDimension / 24f
++        val stroke = 2f * unit
++        val style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
++        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
++            drawLine(
++                tint,
++                Offset(x1 * unit, y1 * unit),
++                Offset(x2 * unit, y2 * unit),
++                strokeWidth = stroke,
++                cap = StrokeCap.Round,
++            )
++        }
++        when (icon) {
++            DraftIcon.Receipt -> {
++                val body = Path().apply {
++                    moveTo(6f * unit, 3f * unit)
++                    lineTo(18f * unit, 3f * unit)
++                    lineTo(18f * unit, 19f * unit)
++                    lineTo(16f * unit, 17f * unit)
++                    lineTo(14f * unit, 19f * unit)
++                    lineTo(12f * unit, 17f * unit)
++                    lineTo(10f * unit, 19f * unit)
++                    lineTo(8f * unit, 17f * unit)
++                    lineTo(6f * unit, 19f * unit)
++                    close()
++                }
++                drawPath(body, tint, style = style)
++                line(9f, 8f, 15f, 8f)
++                line(9f, 12f, 15f, 12f)
++            }
++            DraftIcon.Account -> {
++                drawCircle(tint, radius = 3.6f * unit, center = Offset(12f * unit, 8.5f * unit), style = style)
++                val shoulders = Path().apply {
++                    moveTo(5f * unit, 20f * unit)
++                    cubicTo(5f * unit, 15.5f * unit, 8f * unit, 14f * unit, 12f * unit, 14f * unit)
++                    cubicTo(16f * unit, 14f * unit, 19f * unit, 15.5f * unit, 19f * unit, 20f * unit)
++                }
++                drawPath(shoulders, tint, style = style)
++            }
++            DraftIcon.Search -> {
++                drawCircle(tint, radius = 5.5f * unit, center = Offset(10.5f * unit, 10.5f * unit), style = style)
++                line(14.5f, 14.5f, 19f, 19f)
++            }
++            DraftIcon.Close -> {
++                line(6f, 6f, 18f, 18f)
++                line(18f, 6f, 6f, 18f)
++            }
++            DraftIcon.Check -> {
++                line(4f, 12f, 9f, 17f)
++                line(9f, 17f, 20f, 6f)
++            }
++            DraftIcon.ChevronRight -> {
++                line(9f, 5f, 16f, 12f)
++                line(16f, 12f, 9f, 19f)
++            }
++            DraftIcon.Info -> {
++                drawCircle(tint, radius = 8f * unit, center = Offset(12f * unit, 12f * unit), style = style)
++                line(12f, 11f, 12f, 17f)
++                drawCircle(tint, radius = 1.1f * unit, center = Offset(12f * unit, 8f * unit))
++            }
++            DraftIcon.Hourglass -> {
++                line(7f, 4f, 17f, 4f)
++                line(7f, 20f, 17f, 20f)
++                line(8f, 4f, 12f, 11f)
++                line(8f, 20f, 12f, 11f)
++                line(16f, 4f, 12f, 11f)
++                line(16f, 20f, 12f, 11f)
++            }
++            DraftIcon.Refresh -> {
++                drawArc(
++                    color = tint,
++                    startAngle = 35f,
++                    sweepAngle = 285f,
++                    useCenter = false,
++                    topLeft = Offset(4f * unit, 4f * unit),
++                    size = Size(16f * unit, 16f * unit),
++                    style = style,
++                )
++                line(17f, 3f, 20f, 7f)
++                line(20f, 7f, 16f, 8f)
++            }
++            DraftIcon.Alert -> {
++                drawCircle(tint, radius = 8f * unit, center = Offset(12f * unit, 12f * unit), style = style)
++                line(12f, 7f, 12f, 13f)
++                drawCircle(tint, radius = 1.1f * unit, center = Offset(12f * unit, 17f * unit))
++            }
++            DraftIcon.Clock -> {
++                drawCircle(tint, radius = 8f * unit, center = Offset(12f * unit, 12f * unit), style = style)
++                line(12f, 7f, 12f, 12f)
++                line(12f, 12f, 16f, 14f)
++            }
++            DraftIcon.Document -> {
++                drawRoundRect(
++                    color = tint,
++                    topLeft = Offset(5f * unit, 3f * unit),
++                    size = Size(14f * unit, 18f * unit),
++                    cornerRadius = CornerRadius(2f * unit, 2f * unit),
++                    style = style,
++                )
++                line(8f, 9f, 16f, 9f)
++                line(8f, 13f, 16f, 13f)
++                line(8f, 17f, 13f, 17f)
++            }
++            DraftIcon.SearchOff -> {
++                drawCircle(tint, radius = 5.5f * unit, center = Offset(10f * unit, 10f * unit), style = style)
++                line(14f, 14f, 18f, 18f)
++                line(4f, 4f, 20f, 20f)
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+index b264779..69aeacd 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.lazy.LazyColumn
+@@ -50,7 +49,6 @@ import id.ac.rekaptf.data.money
+ import id.ac.rekaptf.data.parseDate
+ import id.ac.rekaptf.ui.components.Amount
+ import id.ac.rekaptf.ui.components.BadgeTone
+-import id.ac.rekaptf.ui.components.ChipSelector
+ import id.ac.rekaptf.ui.components.ChoiceField
+ import id.ac.rekaptf.ui.components.DatePickerField
+ import id.ac.rekaptf.ui.components.DeleteConfirmation
+@@ -80,8 +78,6 @@ import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import id.ac.rekaptf.ui.components.workModel
+ 
+-private enum class DraftFilter { All, NeedsReview }
+-
+ @Composable
+ internal fun IncomeListRoute(
+     repository: RekapRepository,
+@@ -89,7 +85,8 @@ internal fun IncomeListRoute(
+     onExpired: () -> Unit,
+     onBack: () -> Unit,
+     onOpen: (String) -> Unit,
+-    onAddEvidence: (() -> Unit)? = null,
++    businessName: String = "",
++    onManage: (() -> Unit)? = null,
+ ) {
+     val model = workModel(onExpired)
+     val state by model.state.collectAsStateWithLifecycle()
+@@ -119,8 +116,28 @@ internal fun IncomeListRoute(
+     }
+     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { load() }
+     val entries = (state.value as? List<Income>).orEmpty()
+-    val visible = entries.filter { income ->
+-        !drafts || filter == DraftFilter.All || income.status != "converted"
++    if (drafts) {
++        DraftListScreen(
++            business = businessName,
++            state = state,
++            input = input,
++            onInput = { input = it },
++            query = query,
++            onSearch = search,
++            onClearSearch = {
++                val hadQuery = query.isNotEmpty()
++                input = ""
++                query = ""
++                if (hadQuery) load()
++            },
++            filter = filter,
++            onFilter = { filter = it },
++            entries = entries,
++            onRetry = load,
++            onOpen = onOpen,
++            onManage = onManage,
++        )
++        return
+     }
+ 
+     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+@@ -140,7 +157,7 @@ internal fun IncomeListRoute(
+                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                         )
+                     }
+-                    PageTitle(stringResource(if (drafts) R.string.work_drafts else R.string.design_income_title))
++                    PageTitle(stringResource(R.string.design_income_title))
+                     LabeledInput(
+                         value = input,
+                         onValueChange = { input = it },
+@@ -160,72 +177,51 @@ internal fun IncomeListRoute(
+                             }) { Text(stringResource(R.string.income_clear_filter)) }
+                         }
+                     }
+-                    if (drafts) {
+-                        ChipSelector(
+-                            options = DraftFilter.entries,
+-                            selected = filter,
+-                            label = { option ->
+-                                stringResource(
+-                                    if (option == DraftFilter.All) R.string.income_filter_all
+-                                    else R.string.income_filter_review,
+-                                )
+-                            },
+-                            onSelect = { filter = it },
+-                        )
+-                    }
+-                    if (!drafts) {
+-                        SectionHeader(stringResource(R.string.recap_period))
+-                        val period = Period.fromKey(periodKey)
+-                        RangeFields(
+-                            period = period,
+-                            range = DateRange(filterFrom, filterTo),
+-                            enabled = !state.loading,
+-                            onPeriod = { option ->
+-                                periodKey = option.key
+-                                if (option != Period.CUSTOM) {
+-                                    val range = option.range(parseDate(filterFrom) ?: id.ac.rekaptf.data.today())
+-                                    filterFrom = range.from
+-                                    filterTo = range.to
+-                                }
+-                            },
+-                            onRange = { filterFrom = it.from; filterTo = it.to },
+-                        )
+-                        SecondaryAction(
+-                            onClick = {
+-                                appliedFrom = filterFrom
+-                                appliedTo = filterTo
+-                                load()
+-                            },
+-                            modifier = Modifier.fillMaxWidth(),
+-                        ) { Text(stringResource(R.string.income_period_apply)) }
+-                        if (appliedFrom.isNotBlank() || appliedTo.isNotBlank()) {
+-                            TextButton(onClick = {
+-                                filterFrom = ""
+-                                filterTo = ""
+-                                appliedFrom = ""
+-                                appliedTo = ""
+-                                load()
+-                            }) { Text(stringResource(R.string.income_period_clear)) }
+-                        }
++                    SectionHeader(stringResource(R.string.recap_period))
++                    val period = Period.fromKey(periodKey)
++                    RangeFields(
++                        period = period,
++                        range = DateRange(filterFrom, filterTo),
++                        enabled = !state.loading,
++                        onPeriod = { option ->
++                            periodKey = option.key
++                            if (option != Period.CUSTOM) {
++                                val range = option.range(parseDate(filterFrom) ?: id.ac.rekaptf.data.today())
++                                filterFrom = range.from
++                                filterTo = range.to
++                            }
++                        },
++                        onRange = { filterFrom = it.from; filterTo = it.to },
++                    )
++                    SecondaryAction(
++                        onClick = {
++                            appliedFrom = filterFrom
++                            appliedTo = filterTo
++                            load()
++                        },
++                        modifier = Modifier.fillMaxWidth(),
++                    ) { Text(stringResource(R.string.income_period_apply)) }
++                    if (appliedFrom.isNotBlank() || appliedTo.isNotBlank()) {
++                        TextButton(onClick = {
++                            filterFrom = ""
++                            filterTo = ""
++                            appliedFrom = ""
++                            appliedTo = ""
++                            load()
++                        }) { Text(stringResource(R.string.income_period_clear)) }
+                     }
+                     WorkFeedback(state, retry = load)
+                     if (state.error == null && state.loading.not() && entries.isNotEmpty()) {
+-                        FilterSummary(visible)
++                        FilterSummary(entries)
+                     }
+                     when {
+                         state.error != null -> Unit
+                         state.loading -> Unit
+-                        visible.isEmpty() -> when {
++                        entries.isEmpty() -> when {
+                             query.isNotEmpty() -> EmptyState(
+                                 title = stringResource(R.string.search_empty),
+                                 body = stringResource(R.string.income_search_empty_body),
+                             )
+-                            drafts -> EmptyState(
+-                                title = stringResource(R.string.work_empty_drafts),
+-                                body = stringResource(R.string.income_drafts_empty_body),
+-                                actionLabel = onAddEvidence?.let { stringResource(R.string.design_evidence_select) },
+-                                onAction = onAddEvidence,
+-                            )
+                             else -> EmptyState(
+                                 title = stringResource(R.string.work_empty_transactions),
+                                 body = stringResource(R.string.income_group_empty),
+@@ -234,7 +230,7 @@ internal fun IncomeListRoute(
+                     }
+                 }
+             }
+-            visible.groupBy { it.paidOn }.forEach { (date, items) ->
++            entries.groupBy { it.paidOn }.forEach { (date, items) ->
+                 item(key = "date-$date") {
+                     Column(Modifier.padding(top = RekapSpacing.Section)) {
+                         Text(
+@@ -246,7 +242,7 @@ internal fun IncomeListRoute(
+                     }
+                 }
+                 items(items = items, key = { it.id }, contentType = { "income" }) { income ->
+-                    IncomeCard(income, draft = drafts) { onOpen(income.id) }
++                    IncomeCard(income) { onOpen(income.id) }
+                 }
+             }
+         }
+diff --git a/app/src/main/res/values/draf_strings.xml b/app/src/main/res/values/draf_strings.xml
+new file mode 100644
+index 0000000..fd86cad
+--- /dev/null
++++ b/app/src/main/res/values/draf_strings.xml
+@@ -0,0 +1,24 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="draf_title">Draf</string>
++    <string name="draf_search_hint">Cari draf</string>
++    <string name="draf_filter_review">Perlu ditinjau (%1$d)</string>
++    <string name="draf_filter_all">Semua (%1$d)</string>
++    <string name="draf_pending_notice">%1$d draf belum dihitung dalam total pemasukan sampai Anda meninjau dan mengonfirmasinya.</string>
++    <string name="draf_loading">Memuat daftar draf...</string>
++    <string name="draf_error_title">Gagal memuat draf</string>
++    <string name="draf_error_body">Daftar draf belum dapat dimuat saat ini. Silakan coba lagi.</string>
++    <string name="draf_empty_title">Belum ada draf</string>
++    <string name="draf_empty_body">Gunakan tombol + untuk mengunggah bukti pemasukan.</string>
++    <string name="draf_search_empty_title">Draf tidak ditemukan</string>
++    <string name="draf_search_empty_body">Coba gunakan kata kunci lain.</string>
++    <string name="draf_review_empty_title">Tidak ada draf perlu ditinjau</string>
++    <string name="draf_review_empty_body">Semua draf sudah dikonfirmasi.</string>
++    <string name="draf_status_review">Perlu ditinjau</string>
++    <string name="draf_source_livin">Bukti Livin’</string>
++    <string name="draf_source_manual">Catatan manual</string>
++    <string name="draf_source_evidence">Bukti transfer</string>
++    <string name="draf_amount_missing">Nominal perlu diisi</string>
++    <string name="draf_amount_date_missing">Nominal dan tanggal perlu diisi</string>
++    <string name="draf_date_missing">Tanggal perlu diisi</string>
++</resources>
