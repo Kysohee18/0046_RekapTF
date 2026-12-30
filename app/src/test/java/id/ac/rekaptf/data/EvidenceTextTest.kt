@@ -8,6 +8,59 @@ import org.junit.Test
 
 class EvidenceTextTest {
     @Test
+    fun excludesLivinQrEvenWhenAnAmountAndDateAreVisible() {
+        val sample = "Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\n06 Nov 2026 13:34:15 WIB\n" +
+            "Penerima\nToko Contoh\nTotal Transaksi\nRp 5.000\nSumber Dana\nNo. Referensi QRIS\nMerchant PAN"
+        assertFalse(isSupportedEvidence(sample))
+        assertFalse(needsEvidenceChoice(sample))
+        assertTrue(assertThrows(EvidenceTextError::class.java) { relevantEvidenceText(sample) }.unsupported)
+        assertFalse(isSupportedEvidence("Livin\nTransfer Berhasil\nMerchant PAN\nTotal Rp5.000"))
+        assertFalse(isSupportedEvidence("Livin\nTransfer Berhasil\nQ RBayar\nTotal Rp5.000"))
+    }
+
+    @Test
+    fun readsWholeRupiahWithoutMultiplyingZeroCents() {
+        for (amount in listOf("Rp92.000,00", "Rp 92,000.00", "Rp92000", "92.000")) {
+            assertEquals(92000L, parseEvidenceFields("Nominal: $amount").amount)
+        }
+        for (amount in listOf("Rp1.25", "Rp9.000,50", "-100", "Rp12.34.5", "0", "Rp9007199254740992")) {
+            assertEquals(null, parseEvidenceFields("Nominal: $amount").amount)
+        }
+    }
+
+    @Test
+    fun mapsLivinHeaderAndPrincipalInsteadOfFeesOrTotal() {
+        val sample = "Livin’ by Mandiri\nTransfer Berhasil\n16 Nov 2026 • 16:44:39 WIB • No. Ref. TEST-123\n" +
+            "Nominal Transfer\nRp61.100,00\nBiaya Admin\nRp2.500\nTotal Transaksi\nRp63.600"
+        val fields = parseEvidenceFields(relevantEvidenceText(sample))
+        assertEquals(61100L, fields.amount)
+        assertEquals("2026-11-16", fields.paidOn)
+        assertTrue(fields.complete)
+        assertTrue(kindHasFeeWithoutPrincipal("Biaya Admin\nRp2.500\nTotal Transaksi\nRp63.600"))
+        assertFalse(kindHasFeeWithoutPrincipal(sample))
+    }
+
+    @Test
+    fun acceptsOnlyTheRequestedValidatedJsonValue() {
+        assertEquals(61100L, recoveredValue("amount", "amount", 61100))
+        assertEquals("2026-11-16", recoveredValue("paidOn", "paidOn", "2026-11-16"))
+        assertEquals(null, recoveredValue("amount", "paidOn", 61100))
+        assertEquals(null, recoveredValue("paidOn", "paidOn", "2026-02-30"))
+        for (bad in listOf(null, "61100", 5.3, -1, 0, Double.NaN)) {
+            assertEquals(null, recoveredValue("amount", "amount", bad))
+        }
+    }
+
+    @Test
+    fun offersManualImageRecoveryOnlyForEmptyOcr() {
+        assertTrue(needsEvidenceChoice("  \n  "))
+        assertTrue(needsEvidenceChoice("... • "))
+        assertFalse(needsEvidenceChoice("Transfer gagal"))
+        assertFalse(needsEvidenceChoice("QRIS"))
+        assertFalse(needsEvidenceChoice("Rp 5000"))
+    }
+
+    @Test
     fun sendsOnlyPaidTotalAndTransactionDateFromStoreReceipt() {
         val receipt = """
             TOKO CONTOH
