@@ -478,11 +478,30 @@ internal fun SnapshotRoute(onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val files = remember(context) { SnapshotFiles(context.applicationContext) }
+    var pdfError by rememberSaveable { mutableStateOf(false) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) model.load(R.string.work_error_snapshot) { files.open(uri) }
+        if (uri != null) {
+            pdfError = false
+            model.load(R.string.work_error_snapshot) { files.open(uri) }
+        }
+    }
+    val openPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pdfError = false
+            try {
+                val view = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/pdf")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(view)
+            } catch (_: ActivityNotFoundException) {
+                pdfError = true
+            } catch (_: SecurityException) {
+                pdfError = true
+            }
+        }
     }
     RecapPage {
-        item(key = "controls") {
+        item(key = "controls", contentType = "controls") {
             Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
                 ScreenBar(onBack = onBack) {
                     Text(
