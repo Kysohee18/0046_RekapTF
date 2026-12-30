@@ -1,0 +1,208 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+index 042be66..e451a3a 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+@@ -24,11 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.autofill.ContentType
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalFocusManager
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.input.ImeAction
+@@ -51,31 +49,21 @@ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ 
+ @Composable
+ internal fun AccountScreen(
+-    registering: Boolean,
+     state: AccountState,
+-    onSubmit: (String, String, String?, String?) -> Unit,
+-    onSwitch: () -> Unit,
+     onEdit: () -> Unit,
+-    onGoogle: (GoogleIdentity, String?) -> Unit,
++    onGoogle: (GoogleIdentity) -> Unit,
+     onGoogleLink: (String) -> Unit,
+     onGoogleCancel: () -> Unit,
+     onGoogleFailure: (Message) -> Unit,
+ ) {
+-    var business by rememberSaveable { mutableStateOf("") }
+-    var email by rememberSaveable { mutableStateOf("") }
+-    var password by remember { mutableStateOf("") }
+-    var confirmation by remember { mutableStateOf("") }
+     var showPassword by remember { mutableStateOf(false) }
+-    var linkPassword by remember { mutableStateOf("") }
++    var linkPassword by rememberSaveable { mutableStateOf("") }
++    // Ketukan ganda tidak boleh membuka dua pemilih akun Google.
++    var googleRequesting by remember { mutableStateOf(false) }
+     val context = LocalContext.current
+     val scope = rememberCoroutineScope()
+     val focus = LocalFocusManager.current
+-    val title = if (registering) R.string.register else R.string.sign_in
+     val passwordAction = stringResource(if (showPassword) R.string.hide_password_label else R.string.show_password_label)
+-    val submit = {
+-        focus.clearFocus()
+-        onSubmit(email, password, business.takeIf { registering }, confirmation.takeIf { registering })
+-    }
+ 
+     Column(
+         modifier = Modifier.fillMaxSize()
+@@ -109,77 +97,7 @@ internal fun AccountScreen(
+                     Modifier.padding(RekapSpacing.Section),
+                     verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+                 ) {
+-                    Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+-                    if (registering) {
+-                        LabeledInput(
+-                            value = business,
+-                            onValueChange = {
+-                                business = it
+-                                onEdit()
+-                            },
+-                            label = stringResource(R.string.business_name),
+-                            enabled = !state.busy,
+-                            singleLine = true,
+-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+-                        )
+-                    }
+-                    LabeledInput(
+-                        value = email,
+-                        onValueChange = {
+-                            email = it
+-                            onEdit()
+-                        },
+-                        label = stringResource(R.string.email),
+-                        enabled = !state.busy,
+-                        singleLine = true,
+-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+-                        autofillType = if (registering) ContentType.NewUsername else ContentType.Username,
+-                    )
+-                    val passwordVisibility =
+-                        if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
+-                    LabeledInput(
+-                        value = password,
+-                        onValueChange = {
+-                            password = it
+-                            onEdit()
+-                        },
+-                        label = stringResource(R.string.password),
+-                        enabled = !state.busy,
+-                        singleLine = true,
+-                        keyboardOptions = KeyboardOptions(
+-                            keyboardType = KeyboardType.Password,
+-                            imeAction = if (registering) ImeAction.Next else ImeAction.Done,
+-                        ),
+-                        keyboardActions = if (registering) KeyboardActions.Default else KeyboardActions(onDone = { submit() }),
+-                        visualTransformation = passwordVisibility,
+-                        autofillType = if (registering) ContentType.NewPassword else ContentType.Password,
+-                        supportingText = if (registering) ({ Text(stringResource(R.string.password_hint)) }) else null,
+-                        trailingIcon = {
+-                            TextButton(
+-                                onClick = { showPassword = !showPassword },
+-                                enabled = !state.busy,
+-                                modifier = Modifier.semantics { contentDescription = passwordAction },
+-                            ) {
+-                                Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
+-                            }
+-                        },
+-                    )
+-                    if (registering) {
+-                        LabeledInput(
+-                            value = confirmation,
+-                            onValueChange = {
+-                                confirmation = it
+-                                onEdit()
+-                            },
+-                            label = stringResource(R.string.confirm_password),
+-                            enabled = !state.busy,
+-                            singleLine = true,
+-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+-                            keyboardActions = KeyboardActions(onDone = { submit() }),
+-                            visualTransformation = passwordVisibility,
+-                            autofillType = ContentType.NewPassword,
+-                        )
+-                    }
++                    Text(stringResource(R.string.account_continue_title), style = MaterialTheme.typography.headlineSmall)
+                     if (state.busy) Progress()
+                     state.error?.let { ErrorText(it) }
+                     val linkPrompt = state.linkPrompt
+@@ -204,7 +122,15 @@ internal fun AccountScreen(
+                             ),
+                             keyboardActions = KeyboardActions(onDone = { onGoogleLink(linkPassword) }),
+                             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+-                            autofillType = ContentType.Password,
++                            trailingIcon = {
++                                TextButton(
++                                    onClick = { showPassword = !showPassword },
++                                    enabled = !state.busy,
++                                    modifier = Modifier.semantics { contentDescription = passwordAction },
++                                ) {
++                                    Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
++                                }
++                            },
+                         )
+                         PrimaryAction(
+                             onClick = { onGoogleLink(linkPassword) },
+@@ -213,35 +139,41 @@ internal fun AccountScreen(
+                         ) {
+                             Text(stringResource(R.string.google_link_confirm))
+                         }
+-                        TextButton(onClick = onGoogleCancel, enabled = !state.busy) {
++                        TextButton(
++                            onClick = {
++                                linkPassword = ""
++                                onGoogleCancel()
++                            },
++                            enabled = !state.busy,
++                        ) {
+                             Text(stringResource(R.string.google_link_cancel))
+                         }
+                     } else {
+-                        PrimaryAction(onClick = submit, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
+-                            Text(stringResource(title), Modifier.weight(1f))
+-                            Text("→", modifier = Modifier.clearAndSetSemantics {})
+-                        }
++                        Text(
++                            stringResource(R.string.account_continue_note),
++                            style = MaterialTheme.typography.bodyMedium,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        )
+                         LedgerRule()
+                         GoogleSignInAction(
+-                            enabled = !state.busy,
++                            enabled = !state.busy && !googleRequesting,
+                             onSignIn = {
+-                                focus.clearFocus()
+-                                requestGoogleAccess(context, scope) { result ->
+-                                    when (result) {
+-                                        is GoogleAccess.Granted -> onGoogle(
+-                                            result.identity,
+-                                            business.takeIf { registering },
+-                                        )
+-                                        is GoogleAccess.Failed -> onGoogleFailure(result.message)
+-                                        GoogleAccess.Cancelled -> Unit
++                                // Ketukan cepat hanya membuka satu pemilih; tanpa return berlabel.
++                                if (!googleRequesting) {
++                                    googleRequesting = true
++                                    focus.clearFocus()
++                                    requestGoogleAccess(context, scope) { result ->
++                                        googleRequesting = false
++                                        when (result) {
++                                            is GoogleAccess.Granted -> onGoogle(result.identity)
++                                            is GoogleAccess.Failed -> onGoogleFailure(result.message)
++                                            GoogleAccess.Cancelled -> Unit
++                                        }
+                                     }
+                                 }
+                             },
+                             modifier = Modifier.padding(top = RekapSpacing.Micro),
+                         )
+-                        TextButton(onClick = onSwitch, enabled = !state.busy) {
+-                            Text(stringResource(if (registering) R.string.back_to_sign_in else R.string.create_account))
+-                        }
+                     }
+                 }
+             }
