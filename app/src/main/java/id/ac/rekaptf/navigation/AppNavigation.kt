@@ -319,27 +319,248 @@ private fun NavHostController.openRoot(tab: RootTab) {
 }
 
 @Composable
-private fun RootTabs(active: RootTab, onSelect: (RootTab) -> Unit) {
+private fun RootTabs(
+    active: RootTab,
+    onSelect: (RootTab) -> Unit,
+    onAdd: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     NavigationBar(
-        containerColor = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
+        modifier = Modifier.padding(horizontal = RekapSpacing.Small),
+        containerColor = colors.background,
+        contentColor = colors.onSurface,
         tonalElevation = 0.dp,
         windowInsets = NavigationBarDefaults.windowInsets,
     ) {
-        RootTab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == active,
-                onClick = { onSelect(tab) },
-                icon = { TabGlyph(tab) },
-                label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelSmall) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = colors.primaryContainer,
-                    selectedTextColor = colors.primaryContainer,
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = colors.inverseOnSurface.copy(alpha = 0.72f),
-                    unselectedTextColor = colors.inverseOnSurface.copy(alpha = 0.72f),
-                ),
+        val slot = Offset((active.ordinal / 2).toFloat(), (active.ordinal % 2).toFloat())
+        val head = animateOffsetAsState(slot, RekapMotion.indicator, label = "tabHead")
+        val tail = animateOffsetAsState(slot, RekapMotion.tail, label = "tabTail")
+        val pill = RekapColor.Ink
+        val touch = RekapSize.Touch
+        val margin = RekapSpacing.Small
+        // Tie the reveal to the moving pill, including when it reverses before settling.
+        val arrival = remember(slot) {
+            { (1f - (head.value - slot).getDistanceSquared()).coerceIn(0f, 1f) }
+        }
+        Row(
+            Modifier.fillMaxWidth().graphicsLayer().drawBehind {
+                val button = touch.roundToPx().toFloat()
+                val centerWidth = button + 2 * margin.roundToPx()
+                val pair = (size.width - centerWidth) / 2
+                val width = (pair - button).coerceAtLeast(0f)
+                fun left(slot: Offset): Float {
+                    val x = slot.x * (pair + centerWidth) + slot.y * button
+                    return if (layoutDirection == LayoutDirection.Rtl) size.width - width - x else x
+                }
+                val x = left(head.value)
+                val lag = (left(tail.value) - x).coerceIn(-width / 3, width / 3)
+                val start = (x + minOf(0f, lag)).coerceAtLeast(0f)
+                val end = (x + width + maxOf(0f, lag)).coerceAtMost(size.width)
+                drawRoundRect(
+                    color = pill,
+                    topLeft = Offset(start, 0f),
+                    size = Size(end - start, size.height),
+                    cornerRadius = CornerRadius(size.height / 2),
+                )
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TabPair(RootTab.HomeTab, RootTab.EvidenceTab, active, onSelect, arrival)
+            AddIncomeButton(onClick = onAdd)
+            TabPair(RootTab.TransactionsTab, RootTab.RecapTab, active, onSelect, arrival)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.TabPair(
+    first: RootTab,
+    second: RootTab,
+    active: RootTab,
+    onSelect: (RootTab) -> Unit,
+    arrival: () -> Float,
+) {
+    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        val density = LocalDensity.current
+        val width = LocalWindowInfo.current.containerSize.width
+        val compact = density.fontScale > 1.15f || width < with(density) { (RekapSize.Touch * 8).roundToPx() }
+        val containsActive = active == first || active == second
+        for (tab in listOf(first, second)) {
+            val selected = tab == active
+            val interaction = remember { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val scale = animateFloatAsState(
+                if (pressed) RekapMotion.PressScale else 1f,
+                if (pressed) RekapMotion.press else RekapMotion.release,
+                label = "tabPress",
+            )
+            val label = stringResource(tab.label)
+            val slot = if (containsActive && !selected) Modifier.width(RekapSize.Touch) else Modifier.weight(1f)
+            Box(
+                slot.heightIn(min = RekapSize.Touch)
+                    .clip(RekapShape.Badge)
+                    .selectable(
+                        selected = selected,
+                        interactionSource = interaction,
+                        indication = androidx.compose.material3.ripple(),
+                        role = Role.Tab,
+                        onClick = { onSelect(tab) },
+                    )
+                    .semantics { if (!selected) contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                val tint = if (selected) RekapColor.OnPop else RekapColor.MutedText
+                CompositionLocalProvider(LocalContentColor provides tint) {
+                    Row(
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = scale.value
+                            scaleY = scale.value
+                            alpha = if (selected) arrival() else 1f
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!selected || !compact) TabGlyph(tab)
+                        if (selected) Text(label, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddIncomeButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.shell_add_income)
+    Box(
+        modifier = Modifier.padding(horizontal = RekapSpacing.Small),
+        contentAlignment = Alignment.Center,
+    ) {
+        FilledIconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .size(RekapSize.Touch)
+                .semantics { contentDescription = label },
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = RekapColor.Accent,
+                contentColor = RekapColor.OnPop,
+            ),
+        ) {
+            PlusGlyph(Modifier.size(RekapSize.IconSmall))
+        }
+    }
+}
+
+@Composable
+private fun PlusGlyph(modifier: Modifier = Modifier) {
+    val tint = LocalContentColor.current
+    val stroke = with(LocalDensity.current) { RekapSize.StrokeGlyphRegular.toPx() }
+    Canvas(modifier) {
+        val inset = size.minDimension * 0.22f
+        drawLine(
+            tint,
+            Offset(size.width / 2, inset),
+            Offset(size.width / 2, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            tint,
+            Offset(inset, size.height / 2),
+            Offset(size.width - inset, size.height / 2),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddIncomeSheet(
+    onDismiss: () -> Unit,
+    onEvidence: () -> Unit,
+    onManual: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RekapShape.SheetTop,
+        containerColor = Color.Transparent,
+        dragHandle = null,
+        scrimColor = Color.Black.copy(alpha = 0.70f),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = RekapSpacing.Page)
+                .padding(bottom = RekapSize.Touch + RekapSpacing.Section)
+                .clip(RekapShape.BentoLarge)
+                .background(RekapColor.Surface)
+                .verticalScroll(rememberScrollState())
+                .padding(RekapSpacing.Card),
+            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+        ) {
+            Text(
+                stringResource(R.string.shell_add_income),
+                style = MaterialTheme.typography.titleLarge,
+                color = RekapColor.Ink,
+            )
+            Column(
+                modifier = Modifier.clip(RekapShape.TransactionCard),
+                verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap),
+            ) {
+                AddIncomeOption(
+                    title = stringResource(R.string.shell_add_income_evidence),
+                    highlighted = true,
+                    body = stringResource(R.string.shell_add_income_evidence_body),
+                    onClick = onEvidence,
+                )
+                AddIncomeOption(
+                    title = stringResource(R.string.shell_add_income_manual),
+                    body = stringResource(R.string.shell_add_income_manual_body),
+                    onClick = onManual,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddIncomeOption(
+    title: String,
+    body: String,
+    highlighted: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RekapShape.Square,
+        color = if (highlighted) RekapColor.Accent else RekapColor.InfoSurface,
+        contentColor = if (highlighted) RekapColor.OnPop else RekapColor.Ink,
+    ) {
+        Row(
+            modifier = Modifier.padding(RekapSpacing.Card),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (highlighted) RekapColor.PopMuted else RekapColor.MutedText,
+                )
+            }
+            RekapGlyph(RekapIcon.ChevronRight,
+                modifier = Modifier.size(RekapSize.IconCompact),
+                tint = LocalContentColor.current,
             )
         }
     }
