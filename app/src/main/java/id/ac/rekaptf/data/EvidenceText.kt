@@ -369,7 +369,8 @@ internal fun classifySupportedEvidence(text: String): SupportedEvidenceKind? {
     if (text.isBlank()) return null
     val lower = text.lowercase(Locale.ROOT)
     if (failurePattern.containsMatchIn(lower) || unpaidReceipt.containsMatchIn(lower)) return null
-    val qrPayment = qrBayar.containsMatchIn(lower) ||
+    if (qrBayar.containsMatchIn(lower) || qrMetadata.containsMatchIn(lower) && "livin" in lower) return null
+    val qrPayment = qrMetadata.containsMatchIn(lower) ||
         pembayaranQr.containsMatchIn(lower) || referensiQris.containsMatchIn(lower)
 
     val lines = lower.lineSequence()
