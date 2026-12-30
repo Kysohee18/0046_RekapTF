@@ -126,6 +126,7 @@ internal class EvidenceReader(context: Context) {
 
     private suspend fun recoverField(
         uri: Uri,
+        sample: Int,
         text: Text,
         repository: RekapRepository,
         field: String,
