@@ -324,10 +324,5 @@ internal class EvidenceReader(context: Context) {
         }
     }
 
-    private companion object {
-        const val EvidenceTag = "RekapTF-Evidence"
 
-        val JpegSignature = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
-        val PngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-    }
 }
