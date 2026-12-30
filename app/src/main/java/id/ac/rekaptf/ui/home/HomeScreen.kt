@@ -41,12 +41,12 @@ import id.ac.rekaptf.ui.components.FormPage
 import id.ac.rekaptf.ui.components.HeroSummary
 import id.ac.rekaptf.ui.components.InfoPanel
 import id.ac.rekaptf.ui.components.PageTitle
-import id.ac.rekaptf.ui.components.PrimaryAction
 import id.ac.rekaptf.ui.components.Progress
 import id.ac.rekaptf.ui.components.ScreenBar
 import id.ac.rekaptf.ui.components.SectionHeader
-import id.ac.rekaptf.ui.components.SecondaryAction
 import id.ac.rekaptf.ui.components.WorkState
+import id.ac.rekaptf.ui.components.theme.RekapColor
+import id.ac.rekaptf.ui.components.theme.RekapShape
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import id.ac.rekaptf.ui.income.IncomeCard
 import kotlin.math.roundToInt
