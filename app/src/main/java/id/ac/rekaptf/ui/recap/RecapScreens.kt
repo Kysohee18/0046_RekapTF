@@ -620,6 +620,8 @@ internal fun SavedRecapListRoute(
     }
 }
 
+private enum class PendingLeave { Back, Open }
+
 @Composable
 internal fun SavedRecapEditorRoute(
     repository: RekapRepository,
