@@ -170,7 +170,8 @@ internal fun ErrorText(message: Message) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun Progress() {
-    LinearProgressIndicator(Modifier.fillMaxWidth())
+    LinearWavyProgressIndicator(Modifier.fillMaxWidth())
 }
