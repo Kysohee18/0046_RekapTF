@@ -76,6 +76,7 @@ internal data class Income(
         .put("source", source)
         .put("categoryId", categoryId)
         .put("payerId", payerId)
+        .apply { if (walletId.isNotBlank()) put("walletId", walletId) }
 }
 
 internal enum class Period(val key: String, val label: Int) {
