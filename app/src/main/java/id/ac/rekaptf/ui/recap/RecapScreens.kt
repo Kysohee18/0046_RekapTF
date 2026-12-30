@@ -226,27 +226,78 @@ internal fun RecapRoute(
     var appliedTo by rememberSaveable(savedId) { mutableStateOf(to) }
     var revision by rememberSaveable(savedId) { mutableIntStateOf(0) }
     var validation by remember { mutableStateOf(false) }
-    val load = {
-        model.load(R.string.work_error_load) {
-            if (savedId == null) repository.recap(DateRange(appliedFrom, appliedTo))
-            else {
-                val filter = repository.savedRecap(savedId)
-                initial = filter
-                periodKey = filter.period.key
-                from = filter.range.from
-                to = filter.range.to
-                repository.recap(filter.range)
-            }
+    val ledger by repository.ledgerRevision.collectAsStateWithLifecycle()
+    // Identitas hasil terakhir berbeda dari identitas permintaan yang sedang aktif.
+    val request = RecapRequest(
+        savedId = savedId,
+        period = if (savedId == null) DateRange(appliedFrom, appliedTo) else null,
+        ledger = ledger,
+        walletId = walletId,
+    )
+    val loadedRequest = state.tag as? RecapRequest
+    // Penyegaran selalu memakai periode yang sudah diterapkan, bukan tanggal sementara.
+    val fetch: suspend () -> RecapPresentation = {
+        val result = if (savedId == null) repository.recap(requireNotNull(request.period), request.walletId)
+        else {
+            val filter = repository.savedRecap(savedId)
+            initial = filter
+            periodKey = filter.period.key
+            from = filter.range.from
+            to = filter.range.to
+            repository.recap(filter.range, request.walletId)
+        }
+        result.prepareForDisplay()
+    }
+    val refresh = {
+        if (state.value is RecapPresentation && loadedRequest == request) {
+            model.refresh(R.string.work_error_recap_refresh, tag = request) { fetch() }
+        } else {
+            model.load(R.string.work_error_load, tag = request) { fetch() }
         }
     }
-    LaunchedEffect(savedId, revision) { load() }
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        export.receive(uri, snapshotFiles)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(request, revision) {
+        // An existing result can render immediately. Let the transition finish before refreshing it.
+        if (savedId == null && loadedRequest == request) {
+            lifecycle.withResumed { if (!model.state.value.loading) refresh() }
+        } else {
+            refresh()
+        }
+    }
+    // Permintaan aktif: ID rekap tersimpan atau periode terpakai, plus revisi ledger terbaru.
+    val currentRequest: () -> RecapRequest = {
+        RecapRequest(
+            savedId = savedId,
+            period = if (savedId == null) DateRange(appliedFrom, appliedTo) else null,
+            ledger = repository.ledgerRevision.value,
+            walletId = walletId,
+        )
+    }
+    // Snapshot status langsung dari model; koleksi UI bisa dijeda selama pemilih berkas terbuka.
+    val applied = { savedId != null || (from == appliedFrom && to == appliedTo) }
+    val readySnapshot: () -> Pair<Recap, RecapRequest>? = {
+        val snapshot = model.state.value
+        val loaded = snapshot.tag as? RecapRequest
+        val recap = (snapshot.value as? RecapPresentation)?.recap
+        val active = currentRequest()
+        if (applied() && recap != null && loaded != null && loaded == active && snapshot.error == null && !snapshot.loading) {
+            recap to loaded
+        } else null
+    }
+    // Tombol memakai koleksi UI; aksi tetap memakai snapshot langsung di atas.
+    val exportReadyNow: () -> Boolean = {
+        val loaded = state.tag as? RecapRequest
+        applied() && state.value is RecapPresentation && state.error == null && !state.loading && loaded == currentRequest()
+    }
+    val create = rememberLauncherForActivityResult(CreateReportPdf) { uri ->
+        // Pemilih berkas menjeda layar: status model dan revisi dibaca ulang saat penulisan dimulai.
+        export.receive(uri, pdf, active = readySnapshot)
     }
     BackHandler(enabled = exportState.saving) {}
-    val recap = state.value as? Recap
+    val display = (state.value as? RecapPresentation)?.takeIf { loadedRequest == request }
+    val recap = display?.recap
     RecapPage {
-        item(key = "controls") {
+        item(key = "controls", contentType = "controls") {
             Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
                 ScreenBar(onBack = onBack, enabled = !exportState.saving) {
                     Text(
