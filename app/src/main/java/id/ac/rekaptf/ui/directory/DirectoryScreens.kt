@@ -49,8 +49,8 @@ import id.ac.rekaptf.ui.components.PrimaryAction
 import id.ac.rekaptf.ui.components.Progress
 import id.ac.rekaptf.ui.components.ScreenBar
 import id.ac.rekaptf.ui.components.SecondaryAction
+import id.ac.rekaptf.ui.components.EmptyState
 import id.ac.rekaptf.ui.components.theme.RekapColor
-import id.ac.rekaptf.ui.components.theme.RekapShape
 import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 
