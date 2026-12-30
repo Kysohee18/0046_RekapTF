@@ -1,0 +1,196 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+index e007ed5..caa1633 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/IncomeScreens.kt
+@@ -80,9 +80,7 @@ internal fun IncomeListRoute(
+     var query by rememberSaveable { mutableStateOf("") }
+     var filter by rememberSaveable { mutableStateOf(DraftFilter.All) }
+     // Filter periode untuk transaksi; draf tidak memfilter tanggal.
+-    var periodKey by rememberSaveable { mutableStateOf(Period.CUSTOM.key) }
+-    var filterFrom by rememberSaveable { mutableStateOf("") }
+-    var filterTo by rememberSaveable { mutableStateOf("") }
++    var appliedPeriodKey by rememberSaveable { mutableStateOf(Period.CUSTOM.key) }
+     var appliedFrom by rememberSaveable { mutableStateOf("") }
+     var appliedTo by rememberSaveable { mutableStateOf("") }
+     val focus = LocalFocusManager.current
+@@ -138,30 +136,16 @@ internal fun IncomeListRoute(
+             query = ""
+             if (hadQuery) load()
+         },
+-        period = Period.fromKey(periodKey),
+-        range = DateRange(filterFrom, filterTo),
++        appliedPeriod = Period.fromKey(appliedPeriodKey),
+         appliedRange = appliedRange(),
+-        onPeriod = { option ->
+-            periodKey = option.key
+-            if (option != Period.CUSTOM) {
+-                val range = option.range(parseDate(filterFrom) ?: id.ac.rekaptf.data.today())
+-                filterFrom = range.from
+-                filterTo = range.to
+-            }
+-        },
+-        onRange = {
+-            filterFrom = it.from
+-            filterTo = it.to
+-        },
+-        onApplyPeriod = {
+-            appliedFrom = filterFrom
+-            appliedTo = filterTo
++        onApplyPeriod = { option, range ->
++            appliedPeriodKey = option.key
++            appliedFrom = range.from
++            appliedTo = range.to
+             load()
+         },
+         onClearPeriod = {
+-            periodKey = Period.CUSTOM.key
+-            filterFrom = ""
+-            filterTo = ""
++            appliedPeriodKey = Period.CUSTOM.key
+             appliedFrom = ""
+             appliedTo = ""
+             load()
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+index c2620b9..c536e4a 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/income/TransactionListScreen.kt
+@@ -79,6 +79,7 @@ import id.ac.rekaptf.data.MandiriSource
+ import id.ac.rekaptf.data.Period
+ import id.ac.rekaptf.data.displayDate
+ import id.ac.rekaptf.data.money
++import id.ac.rekaptf.data.parseDate
+ import id.ac.rekaptf.data.today
+ import id.ac.rekaptf.ui.components.Amount
+ import id.ac.rekaptf.ui.components.DatePickerField
+@@ -107,12 +108,9 @@ internal fun TransactionListScreen(
+     query: String,
+     onSearch: () -> Unit,
+     onClearSearch: () -> Unit,
+-    period: Period,
+-    range: DateRange,
++    appliedPeriod: Period,
+     appliedRange: DateRange?,
+-    onPeriod: (Period) -> Unit,
+-    onRange: (DateRange) -> Unit,
+-    onApplyPeriod: () -> Unit,
++    onApplyPeriod: (Period, DateRange) -> Unit,
+     onClearPeriod: () -> Unit,
+     entries: List<Income>,
+     onRetry: () -> Unit,
+@@ -165,7 +163,7 @@ internal fun TransactionListScreen(
+             ) {
+                 Spacer(Modifier.height(if (searchOpen) 4.dp else 12.dp))
+                 PeriodChip(
+-                    label = periodChipLabel(period, appliedRange),
++                    label = periodChipLabel(appliedPeriod, appliedRange),
+                     active = appliedRange != null,
+                     enabled = !loading,
+                     onClick = { periodOpen = true },
+@@ -188,7 +186,7 @@ internal fun TransactionListScreen(
+                     else -> {
+                         if (showSummary) {
+                             TransactionSummary(
+-                                label = summaryLabel(period, query, appliedRange),
++                                label = summaryLabel(appliedPeriod, query, appliedRange),
+                                 count = entries.size,
+                                 total = entries.sumOf { it.amount },
+                             )
+@@ -231,13 +229,10 @@ internal fun TransactionListScreen(
+ 
+     if (periodOpen) {
+         TransactionPeriodSheet(
+-            period = period,
+-            range = range,
+-            applied = appliedRange != null,
+-            onPeriod = onPeriod,
+-            onRange = onRange,
+-            onApply = {
+-                onApplyPeriod()
++            initialPeriod = appliedPeriod,
++            initialRange = appliedRange ?: DateRange("", ""),
++            onApply = { option, range ->
++                onApplyPeriod(option, range)
+                 periodOpen = false
+             },
+             onClear = {
+@@ -774,15 +769,21 @@ private fun TransactionState(
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+ private fun TransactionPeriodSheet(
+-    period: Period,
+-    range: DateRange,
+-    applied: Boolean,
+-    onPeriod: (Period) -> Unit,
+-    onRange: (DateRange) -> Unit,
+-    onApply: () -> Unit,
++    initialPeriod: Period,
++    initialRange: DateRange,
++    onApply: (Period, DateRange) -> Unit,
+     onClear: () -> Unit,
+     onDismiss: () -> Unit,
+ ) {
++    // Pilihan sementara hanya hidup di sheet; filter aktif tetap milik route.
++    var all by rememberSaveable {
++        mutableStateOf(initialRange.from.isBlank() && initialRange.to.isBlank())
++    }
++    var periodKey by rememberSaveable { mutableStateOf(initialPeriod.key) }
++    var from by rememberSaveable { mutableStateOf(initialRange.from) }
++    var to by rememberSaveable { mutableStateOf(initialRange.to) }
++    val period = Period.fromKey(periodKey)
++    val range = DateRange(from, to)
+     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+     ModalBottomSheet(
+         onDismissRequest = onDismiss,
+@@ -831,34 +832,42 @@ private fun TransactionPeriodSheet(
+             ) {
+                 PeriodOption(
+                     label = stringResource(R.string.transaksi_period_all),
+-                    selected = !applied && period == Period.CUSTOM,
++                    selected = all,
+                     onClick = onClear,
+                 )
+                 Period.entries.forEach { option ->
+                     PeriodOption(
+                         label = periodOptionLabel(option),
+-                        selected = option == period,
+-                        onClick = { onPeriod(option) },
++                        selected = !all && option == period,
++                        onClick = {
++                            all = false
++                            periodKey = option.key
++                            if (option != Period.CUSTOM) {
++                                val next = option.range(parseDate(from) ?: today())
++                                from = next.from
++                                to = next.to
++                            }
++                        },
+                     )
+                 }
+             }
+-            if (period == Period.CUSTOM) {
++            if (!all && period == Period.CUSTOM) {
+                 Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
+                     DatePickerField(
+                         label = stringResource(R.string.work_date_from),
+-                        value = range.from,
++                        value = from,
+                         enabled = true,
+-                    ) { onRange(range.copy(from = it)) }
++                    ) { from = it }
+                     DatePickerField(
+                         label = stringResource(R.string.work_date_to),
+-                        value = range.to,
++                        value = to,
+                         enabled = true,
+-                    ) { onRange(range.copy(to = it)) }
++                    ) { to = it }
+                 }
+             }
+             PrimaryAction(
+-                onClick = onApply,
+-                enabled = range.valid,
++                onClick = { onApply(period, range) },
++                enabled = !all && range.valid,
+                 modifier = Modifier.fillMaxWidth(),
+             ) {
+                 Text(stringResource(R.string.transaksi_period_apply), Modifier.weight(1f))
