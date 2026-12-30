@@ -78,7 +78,12 @@ internal fun EvidenceRoute(
     repository: RekapRepository,
     onExpired: () -> Unit,
     onBack: () -> Unit,
+    onManual: () -> Unit,
+    consumeReselect: () -> Boolean,
+    onBatchDrafts: () -> Unit,
     onDraft: (String) -> Unit,
+    /** Buka satu draf siap diperiksa tanpa menutup hasil per gambar. */
+    onOpenDraft: (String) -> Unit = {},
 ) {
     val model = workModel(onExpired)
     val state by model.state.collectAsStateWithLifecycle()
