@@ -145,7 +145,13 @@ internal data class Recap(val range: DateRange, val total: Long, val count: Int,
 
     companion object {
         fun fromDocument(json: JSONObject): Recap {
-            require(json.getString("format") == "RekapTF" && json.getInt("version") == 1)
+            require(json.getString("format") == "RekapTF" && json.get("version") == 1)
+            // JSONObject getters otherwise coerce decimal numbers and numeric strings.
+            fun JSONObject.integer(key: String) = get(key).let { it is Int || it is Long }
+            require(json.integer("total") && json.integer("count"))
+            val rows = json.getJSONArray("items")
+            require(json.getLong("count") == rows.length().toLong())
+            for (index in 0 until rows.length()) require(rows.getJSONObject(index).integer("amount"))
             val recap = Recap(json)
             require(recap.range.valid && recap.count == recap.items.size)
             var total = 0L
