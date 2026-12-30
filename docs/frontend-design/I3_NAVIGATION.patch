@@ -1,0 +1,363 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+index b6cfafc..44e665a 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/AppNavigation.kt
+@@ -11,14 +11,27 @@ import androidx.compose.animation.slideInHorizontally
+ import androidx.compose.animation.slideOutHorizontally
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.isSystemInDarkTheme
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.RowScope
++import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.WindowInsets
+ import androidx.compose.foundation.layout.consumeWindowInsets
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.ime
+ import androidx.compose.foundation.layout.imePadding
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.FilledIconButton
++import androidx.compose.material3.IconButtonDefaults
+ import androidx.compose.material3.LocalContentColor
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ModalBottomSheet
+ import androidx.compose.material3.NavigationBar
+ import androidx.compose.material3.NavigationBarDefaults
+ import androidx.compose.material3.NavigationBarItem
+@@ -26,12 +39,18 @@ import androidx.compose.material3.NavigationBarItemDefaults
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.material3.SnackbarHost
+ import androidx.compose.material3.SnackbarHostState
++import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
++import androidx.compose.material3.rememberModalBottomSheetState
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Color
+@@ -40,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.LocalView
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
+ import androidx.core.view.WindowCompat
+ import androidx.lifecycle.Lifecycle
+@@ -59,6 +80,10 @@ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.Directory
+ import id.ac.rekaptf.ui.account.AccountScreen
+ import id.ac.rekaptf.ui.account.AccountViewModel
++import id.ac.rekaptf.ui.components.theme.RekapColor
++import id.ac.rekaptf.ui.components.theme.RekapShape
++import id.ac.rekaptf.ui.components.theme.RekapSize
++import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import id.ac.rekaptf.ui.components.workModel
+ import id.ac.rekaptf.ui.directory.DirectoryEditorRoute
+ import id.ac.rekaptf.ui.directory.DirectoryEditorViewModel
+@@ -137,15 +162,33 @@ private fun HomeNavigation(
+     SystemNavigationContrast(darkBackground = showTabs)
+     val scope = rememberCoroutineScope()
+     val context = LocalContext.current
++    var addMenuOpen by remember { mutableStateOf(false) }
++    val openEvidence: () -> Unit = {
++        // Cegah ketukan ganda membuka dua layar Tambah Bukti.
++        if (nav.currentDestination?.route != EvidencePath) {
++            nav.navigate(EvidencePath) { launchSingleTop = true }
++        }
++    }
++    LaunchedEffect(keyboardOpen) {
++        if (keyboardOpen) addMenuOpen = false
++    }
+     Scaffold(
+         modifier = Modifier.imePadding(),
+         containerColor = MaterialTheme.colorScheme.background,
+         bottomBar = {
+-            if (active != null && showTabs) RootTabs(active, nav::openRoot)
++            if (active != null && showTabs) {
++                RootTabs(active, nav::openRoot, onAdd = { addMenuOpen = true })
++            }
+         },
+         snackbarHost = { SnackbarHost(snackbar) },
+     ) { padding ->
+-        RekapNavHost(nav, startDestination = Home, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
++        RekapNavHost(
++            nav,
++            startDestination = Home,
++            modifier = Modifier
++                .padding(padding)
++                .consumeWindowInsets(padding),
++        ) {
+             composable(Home) {
+                 val summaryModel = workModel(account::sessionExpired)
+                 val summary by summaryModel.state.collectAsStateWithLifecycle()
+@@ -160,12 +203,7 @@ private fun HomeNavigation(
+                     business = business,
+                     summary = summary,
+                     onRetrySummary = load,
+-                    onEvidence = {
+-                        // Cegah ketukan ganda membuka dua layar Tambah Bukti.
+-                        if (nav.currentDestination?.route != EvidencePath) {
+-                            nav.navigate(EvidencePath) { launchSingleTop = true }
+-                        }
+-                    },
++                    onEvidence = openEvidence,
+                     onDrafts = { nav.openRoot(RootTab.EvidenceTab) },
+                     onRecap = { nav.openRoot(RootTab.RecapTab) },
+                     onTransactions = { nav.openRoot(RootTab.TransactionsTab) },
+@@ -203,6 +241,19 @@ private fun HomeNavigation(
+             workRoutes(nav, account, home = Home)
+         }
+     }
++    if (addMenuOpen) {
++        AddIncomeSheet(
++            onDismiss = { addMenuOpen = false },
++            onEvidence = {
++                addMenuOpen = false
++                openEvidence()
++            },
++            onManual = {
++                addMenuOpen = false
++                nav.openManualIncome()
++            },
++        )
++    }
+ }
+ 
+ @Composable
+@@ -261,7 +312,11 @@ private fun NavHostController.openRoot(tab: RootTab) {
+ }
+ 
+ @Composable
+-private fun RootTabs(active: RootTab, onSelect: (RootTab) -> Unit) {
++private fun RootTabs(
++    active: RootTab,
++    onSelect: (RootTab) -> Unit,
++    onAdd: () -> Unit,
++) {
+     val colors = MaterialTheme.colorScheme
+     NavigationBar(
+         containerColor = colors.inverseSurface,
+@@ -269,7 +324,8 @@ private fun RootTabs(active: RootTab, onSelect: (RootTab) -> Unit) {
+         tonalElevation = 0.dp,
+         windowInsets = NavigationBarDefaults.windowInsets,
+     ) {
+-        RootTab.entries.forEach { tab ->
++        RootTab.entries.forEachIndexed { index, tab ->
++            if (index == 2) AddIncomeButton(onClick = onAdd)
+             NavigationBarItem(
+                 selected = tab == active,
+                 onClick = { onSelect(tab) },
+@@ -287,6 +343,154 @@ private fun RootTabs(active: RootTab, onSelect: (RootTab) -> Unit) {
+     }
+ }
+ 
++@Composable
++private fun RowScope.AddIncomeButton(onClick: () -> Unit) {
++    val label = stringResource(R.string.shell_add_income)
++    Box(
++        modifier = Modifier.weight(1f),
++        contentAlignment = Alignment.Center,
++    ) {
++        FilledIconButton(
++            onClick = onClick,
++            modifier = Modifier
++                .size(RekapSize.Touch)
++                .semantics { contentDescription = label },
++            shape = CircleShape,
++            colors = IconButtonDefaults.filledIconButtonColors(
++                containerColor = RekapColor.Accent,
++                contentColor = RekapColor.Ink,
++            ),
++        ) {
++            PlusGlyph(Modifier.size(20.dp))
++        }
++    }
++}
++
++@Composable
++private fun PlusGlyph(modifier: Modifier = Modifier) {
++    val tint = LocalContentColor.current
++    Canvas(modifier) {
++        val stroke = 2.dp.toPx()
++        val inset = size.minDimension * 0.22f
++        drawLine(
++            tint,
++            Offset(size.width / 2, inset),
++            Offset(size.width / 2, size.height - inset),
++            strokeWidth = stroke,
++            cap = StrokeCap.Round,
++        )
++        drawLine(
++            tint,
++            Offset(inset, size.height / 2),
++            Offset(size.width - inset, size.height / 2),
++            strokeWidth = stroke,
++            cap = StrokeCap.Round,
++        )
++    }
++}
++
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++private fun AddIncomeSheet(
++    onDismiss: () -> Unit,
++    onEvidence: () -> Unit,
++    onManual: () -> Unit,
++) {
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    ModalBottomSheet(
++        onDismissRequest = onDismiss,
++        sheetState = sheetState,
++        containerColor = MaterialTheme.colorScheme.surface,
++    ) {
++        Column(
++            modifier = Modifier
++                .fillMaxWidth()
++                .padding(horizontal = RekapSpacing.Page, vertical = RekapSpacing.Section),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++        ) {
++            Text(
++                stringResource(R.string.shell_add_income),
++                style = MaterialTheme.typography.titleLarge,
++                color = RekapColor.Ink,
++            )
++            AddIncomeOption(
++                title = stringResource(R.string.shell_add_income_evidence),
++                body = stringResource(R.string.shell_add_income_evidence_body),
++                onClick = onEvidence,
++            )
++            AddIncomeOption(
++                title = stringResource(R.string.shell_add_income_manual),
++                body = stringResource(R.string.shell_add_income_manual_body),
++                onClick = onManual,
++            )
++            Spacer(Modifier.height(RekapSpacing.Section))
++        }
++    }
++}
++
++@Composable
++private fun AddIncomeOption(
++    title: String,
++    body: String,
++    onClick: () -> Unit,
++) {
++    Surface(
++        onClick = onClick,
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.Panel,
++        color = RekapColor.Panel,
++        contentColor = RekapColor.Ink,
++    ) {
++        Row(
++            modifier = Modifier.padding(RekapSpacing.Card),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++        ) {
++            Column(
++                modifier = Modifier.weight(1f),
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro),
++            ) {
++                Text(title, style = MaterialTheme.typography.titleMedium, color = RekapColor.Ink)
++                Text(
++                    body,
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                )
++            }
++            ChevronGlyph(
++                modifier = Modifier.size(18.dp),
++                tint = RekapColor.MutedText,
++            )
++        }
++    }
++}
++
++@Composable
++private fun ChevronGlyph(modifier: Modifier = Modifier, tint: Color) {
++    Canvas(modifier) {
++        val stroke = 2.dp.toPx()
++        val startX = size.width * 0.38f
++        val midX = size.width * 0.62f
++        val topY = size.height * 0.28f
++        val midY = size.height * 0.5f
++        val bottomY = size.height * 0.72f
++        drawLine(
++            tint,
++            Offset(startX, topY),
++            Offset(midX, midY),
++            strokeWidth = stroke,
++            cap = StrokeCap.Round,
++        )
++        drawLine(
++            tint,
++            Offset(midX, midY),
++            Offset(startX, bottomY),
++            strokeWidth = stroke,
++            cap = StrokeCap.Round,
++        )
++    }
++}
++
+ @Composable
+ private fun TabGlyph(tab: RootTab) {
+     val tint = LocalContentColor.current
+diff --git a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+index 744de8f..ac8554d 100644
+--- a/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
++++ b/app/src/main/java/id/ac/rekaptf/navigation/WorkNavigation.kt
+@@ -91,12 +91,8 @@ internal fun NavGraphBuilder.workRoutes(nav: NavHostController, account: Account
+                     }
+                 }) else null,
+                 onAddManual = if (!drafts) ({
+-                    // Jalur tambah manual: pola rute + argumen id="manual"; entri asal harus aktif.
+-                    if (nav.currentBackStackEntry == entry &&
+-                        !nav.isShowing("$TransactionsPath/{$IdArg}", NewManualIncome)
+-                    ) {
+-                        nav.navigate(itemPath(TransactionsPath, NewManualIncome)) { launchSingleTop = true }
+-                    }
++                    // Jalur tambah manual: entri asal harus aktif; pola rute + ID dijaga helper.
++                    if (nav.currentBackStackEntry == entry) nav.openManualIncome()
+                 }) else null,
+             )
+         }
+@@ -176,3 +172,10 @@ private fun NavHostController.isShowing(routePattern: String, id: String): Boole
+ 
+ /** Rute detail transaksi, dipakai Beranda dan Rekap. */
+ internal fun incomePath(id: String): String = itemPath(TransactionsPath, id)
++
++/** Membuka form catat manual; ketukan ganda diabaikan. */
++internal fun NavHostController.openManualIncome() {
++    if (!isShowing("$TransactionsPath/{$IdArg}", NewManualIncome)) {
++        navigate(itemPath(TransactionsPath, NewManualIncome)) { launchSingleTop = true }
++    }
++}
+diff --git a/app/src/main/res/values/design_shell_strings.xml b/app/src/main/res/values/design_shell_strings.xml
+index 3e0bec7..718a83e 100644
+--- a/app/src/main/res/values/design_shell_strings.xml
++++ b/app/src/main/res/values/design_shell_strings.xml
+@@ -6,4 +6,9 @@
+     <string name="shell_data_account">Data dan akun</string>
+     <string name="shell_month_total">Total pemasukan bulan ini</string>
+     <string name="shell_summary_error">Ringkasan pemasukan gagal dimuat.</string>
++    <string name="shell_add_income">Tambah pemasukan</string>
++    <string name="shell_add_income_evidence">Unggah bukti</string>
++    <string name="shell_add_income_evidence_body">Pilih foto atau tangkapan layar struk atau bukti transfer Livin’.</string>
++    <string name="shell_add_income_manual">Catat manual</string>
++    <string name="shell_add_income_manual_body">Isi nominal, tanggal, dan kategori sendiri.</string>
+ </resources>
