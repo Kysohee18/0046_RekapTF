@@ -328,12 +328,20 @@ private fun IncomeDetails(data: IncomeEditorData, busy: Boolean, onEdit: () -> U
             )
         }
     }
-    MetaRow(stringResource(R.string.work_payer), payer)
-    MetaRow(stringResource(R.string.work_category), category)
-    MetaRow(stringResource(R.string.income_id_label), item.id)
-    MetaRow(stringResource(R.string.work_reference), item.reference)
-    MetaRow(stringResource(R.string.work_note), item.note)
-    InfoPanel(title = item.source, body = stringResource(R.string.income_source_note))
+    Surface(Modifier.fillMaxWidth(), shape = RekapShape.BentoLarge, color = RekapColor.Surface) {
+        Column(Modifier.padding(RekapSpacing.Card)) {
+            MetaRow(stringResource(R.string.wallet_label), data.wallets.find { it.id == item.walletId }?.name.orEmpty())
+            MetaRow(stringResource(R.string.work_category), category)
+            MetaRow(stringResource(R.string.work_payer), payer)
+            MetaRow(stringResource(R.string.work_reference), item.reference)
+            MetaRow(stringResource(R.string.work_note), item.note)
+            MetaRow(stringResource(R.string.income_id_label), item.id)
+        }
+    }
+    InfoPanel(
+        title = item.source,
+        body = stringResource(if (item.source == "Manual") R.string.manual_income_source_note else R.string.income_source_note),
+    )
     PrimaryAction(onClick = onEdit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.design_income_edit), Modifier.weight(1f))
         ForwardGlyph()
