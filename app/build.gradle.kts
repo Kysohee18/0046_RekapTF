@@ -38,11 +38,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("boolean", "REKAP_LOCAL_OCR", "true")
+            buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
         }
         release {
             buildConfigField("String", "API_BASE_URL", apiBaseUrl.orElse("").get().asBuildConfigString())
-            buildConfigField("boolean", "REKAP_LOCAL_OCR", "true")
+            buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
         }
     }
 
