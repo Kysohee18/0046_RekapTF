@@ -1,0 +1,624 @@
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+index 0f7e9f8f5a4be88113220546edd85fcd21fe9f89..0c15836e4d54bc7d26f45f7d34f21e89b301e5ef 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/AccountScreen.kt
+@@ -1,16 +1,22 @@
+ package id.ac.rekaptf.ui.account
+ 
+ import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.text.KeyboardActions
+ import androidx.compose.foundation.text.KeyboardOptions
+ import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.CircularProgressIndicator
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+@@ -28,18 +34,18 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalFocusManager
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.input.KeyboardType
+ import androidx.compose.ui.text.input.PasswordVisualTransformation
+ import androidx.compose.ui.text.input.VisualTransformation
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.GoogleIdentity
+ import id.ac.rekaptf.ui.components.ErrorText
+ import id.ac.rekaptf.ui.components.LabeledInput
+-import id.ac.rekaptf.ui.components.LedgerRule
+ import id.ac.rekaptf.ui.components.Message
+ import id.ac.rekaptf.ui.components.PrimaryAction
+ import id.ac.rekaptf.ui.components.Progress
+@@ -63,7 +69,24 @@ internal fun AccountScreen(
+     val context = LocalContext.current
+     val scope = rememberCoroutineScope()
+     val focus = LocalFocusManager.current
+-    val passwordAction = stringResource(if (showPassword) R.string.hide_password_label else R.string.show_password_label)
++    val error = state.error
++    val sessionExpired = error?.text == R.string.error_session_expired
++
++    val signIn: () -> Unit = {
++        // Ketukan cepat hanya membuka satu pemilih; tanpa return berlabel.
++        if (!googleRequesting) {
++            googleRequesting = true
++            focus.clearFocus()
++            requestGoogleAccess(context, scope) { result ->
++                googleRequesting = false
++                when (result) {
++                    is GoogleAccess.Granted -> onGoogle(result.identity)
++                    is GoogleAccess.Failed -> onGoogleFailure(result.message)
++                    GoogleAccess.Cancelled -> Unit
++                }
++            }
++        }
++    }
+ 
+     Column(
+         modifier = Modifier.fillMaxSize()
+@@ -73,106 +96,42 @@ internal fun AccountScreen(
+     ) {
+         Column(
+             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+-            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Auth),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Section),
+         ) {
+-            Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Micro)) {
+-                Text(
+-                    stringResource(R.string.app_name),
+-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp),
+-                    color = RekapColor.Ink,
++            when {
++                state.busy && state.linkPrompt == null -> MasukLoadingState()
++                sessionExpired -> MasukSessionExpiredState(
++                    enabled = !googleRequesting,
++                    onSignIn = signIn,
+                 )
+-                Text(
+-                    stringResource(R.string.auth_brand_note),
+-                    style = MaterialTheme.typography.bodyMedium,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                )
+-            }
+-            Surface(
+-                modifier = Modifier.fillMaxWidth(),
+-                shape = RekapShape.Panel,
+-                color = MaterialTheme.colorScheme.surface,
+-                border = BorderStroke(1.dp, RekapColor.Outline),
+-            ) {
+-                Column(
+-                    Modifier.padding(RekapSpacing.Section),
+-                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
+-                ) {
+-                    Text(stringResource(R.string.account_continue_title), style = MaterialTheme.typography.headlineSmall)
+-                    if (state.busy) Progress()
+-                    state.error?.let { ErrorText(it) }
++                else -> {
++                    MasukHero()
+                     val linkPrompt = state.linkPrompt
+                     if (linkPrompt != null) {
+-                        Text(
+-                            stringResource(R.string.google_link_pending, linkPrompt.email),
+-                            style = MaterialTheme.typography.bodyMedium,
+-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        )
+-                        LabeledInput(
+-                            value = linkPassword,
+-                            onValueChange = {
++                        MasukLinkPanel(
++                            email = linkPrompt.email,
++                            linkPassword = linkPassword,
++                            onLinkPasswordChange = {
+                                 linkPassword = it
+                                 onEdit()
+                             },
+-                            label = stringResource(R.string.google_link_password),
+-                            enabled = !state.busy,
+-                            singleLine = true,
+-                            keyboardOptions = KeyboardOptions(
+-                                keyboardType = KeyboardType.Password,
+-                                imeAction = ImeAction.Done,
+-                            ),
+-                            keyboardActions = KeyboardActions(onDone = { onGoogleLink(linkPassword) }),
+-                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+-                            trailingIcon = {
+-                                TextButton(
+-                                    onClick = { showPassword = !showPassword },
+-                                    enabled = !state.busy,
+-                                    modifier = Modifier.semantics { contentDescription = passwordAction },
+-                                ) {
+-                                    Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
+-                                }
+-                            },
+-                        )
+-                        PrimaryAction(
+-                            onClick = { onGoogleLink(linkPassword) },
+-                            modifier = Modifier.fillMaxWidth(),
+-                            enabled = !state.busy,
+-                        ) {
+-                            Text(stringResource(R.string.google_link_confirm))
+-                        }
+-                        TextButton(
+-                            onClick = {
++                            showPassword = showPassword,
++                            onTogglePassword = { showPassword = !showPassword },
++                            busy = state.busy,
++                            error = error,
++                            onConfirm = { onGoogleLink(linkPassword) },
++                            onCancel = {
+                                 linkPassword = ""
+                                 onGoogleCancel()
+                             },
+-                            enabled = !state.busy,
+-                        ) {
+-                            Text(stringResource(R.string.google_link_cancel))
+-                        }
+-                    } else {
+-                        Text(
+-                            stringResource(R.string.account_continue_note),
+-                            style = MaterialTheme.typography.bodyMedium,
+-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                         )
+-                        LedgerRule()
++                    } else {
++                        MasukBenefits()
++                        error?.let { MasukErrorPanel(it) }
+                         GoogleSignInAction(
+                             enabled = !state.busy && !googleRequesting,
+-                            onSignIn = {
+-                                // Ketukan cepat hanya membuka satu pemilih; tanpa return berlabel.
+-                                if (!googleRequesting) {
+-                                    googleRequesting = true
+-                                    focus.clearFocus()
+-                                    requestGoogleAccess(context, scope) { result ->
+-                                        googleRequesting = false
+-                                        when (result) {
+-                                            is GoogleAccess.Granted -> onGoogle(result.identity)
+-                                            is GoogleAccess.Failed -> onGoogleFailure(result.message)
+-                                            GoogleAccess.Cancelled -> Unit
+-                                        }
+-                                    }
+-                                }
+-                            },
+-                            modifier = Modifier.padding(top = RekapSpacing.Micro),
++                            onSignIn = signIn,
++                            modifier = Modifier.fillMaxWidth(),
+                         )
+                     }
+                 }
+@@ -180,3 +139,274 @@ internal fun AccountScreen(
+         }
+     }
+ }
++
++/** Hero gelap Stitch `masuk_utama`, memakai token Electric Midnight yang sudah ada. */
++@Composable
++private fun MasukHero() {
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.Hero,
++        color = RekapColor.Ink,
++        contentColor = RekapColor.Background,
++    ) {
++        Column(
++            Modifier.padding(RekapSpacing.Section),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++        ) {
++            Spacer(
++                Modifier.size(48.dp, 4.dp)
++                    .background(RekapColor.Accent, CircleShape),
++            )
++            Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small)) {
++                Text(
++                    stringResource(R.string.app_name),
++                    style = MaterialTheme.typography.labelLarge,
++                    color = RekapColor.Accent,
++                )
++                Text(
++                    stringResource(R.string.auth_hero_headline),
++                    style = MaterialTheme.typography.headlineMedium,
++                    color = RekapColor.Background,
++                    modifier = Modifier.semantics { heading() },
++                )
++                Text(
++                    stringResource(R.string.auth_hero_body),
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = RekapColor.Background.copy(alpha = 0.82f),
++                )
++            }
++        }
++    }
++}
++
++/** Dua keunggulan masuk, ditempatkan di panel lavender Stitch. */
++@Composable
++private fun MasukBenefits() {
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.Panel,
++        color = RekapColor.InfoSurface,
++        contentColor = RekapColor.Ink,
++    ) {
++        Column(
++            Modifier.padding(RekapSpacing.Card),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
++        ) {
++            BenefitRow(
++                title = stringResource(R.string.auth_benefit_fast_title),
++                body = stringResource(R.string.auth_benefit_fast_body),
++            )
++            BenefitRow(
++                title = stringResource(R.string.auth_benefit_scope_title),
++                body = stringResource(R.string.auth_benefit_scope_body),
++            )
++        }
++    }
++}
++
++@Composable
++private fun BenefitRow(title: String, body: String) {
++    Column(
++        Modifier.fillMaxWidth(),
++        verticalArrangement = Arrangement.spacedBy(2.dp),
++    ) {
++        Text(title, style = MaterialTheme.typography.titleSmall, color = RekapColor.Ink)
++        Text(body, style = MaterialTheme.typography.bodySmall, color = RekapColor.MutedText)
++    }
++}
++
++/** State loading Stitch `masuk_memproses`, tanpa tombol advance manual. */
++@Composable
++private fun MasukLoadingState() {
++    Column(Modifier.fillMaxWidth().padding(top = RekapSpacing.Section)) {
++        Surface(
++            modifier = Modifier.fillMaxWidth(),
++            shape = RekapShape.Panel,
++            color = RekapColor.InfoSurface,
++            contentColor = RekapColor.Ink,
++        ) {
++            Column(
++                Modifier.fillMaxWidth().padding(RekapSpacing.Section),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++            ) {
++                Box(
++                    Modifier.size(56.dp).background(RekapColor.Background, CircleShape),
++                    contentAlignment = Alignment.Center,
++                ) {
++                    CircularProgressIndicator(
++                        modifier = Modifier.size(28.dp),
++                        color = RekapColor.Ink,
++                        strokeWidth = 3.dp,
++                    )
++                }
++                Column(
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++                ) {
++                    Text(
++                        stringResource(R.string.auth_loading_title),
++                        style = MaterialTheme.typography.headlineSmall,
++                        textAlign = TextAlign.Center,
++                    )
++                    Text(
++                        stringResource(R.string.auth_loading_body),
++                        style = MaterialTheme.typography.bodyMedium,
++                        color = RekapColor.MutedText,
++                        textAlign = TextAlign.Center,
++                    )
++                }
++            }
++        }
++    }
++}
++
++/** State sesi berakhir, bukan route baru; CTA tetap satu aksi Google. */
++@Composable
++private fun MasukSessionExpiredState(enabled: Boolean, onSignIn: () -> Unit) {
++    Column(Modifier.fillMaxWidth().padding(top = RekapSpacing.Section)) {
++        Surface(
++            modifier = Modifier.fillMaxWidth(),
++            shape = RekapShape.Panel,
++            color = RekapColor.InfoSurface,
++            contentColor = RekapColor.Ink,
++        ) {
++            Column(
++                Modifier.fillMaxWidth().padding(RekapSpacing.Section),
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++            ) {
++                Spacer(
++                    Modifier.size(48.dp, 4.dp)
++                        .background(RekapColor.Accent, CircleShape),
++                )
++                Column(
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                    verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
++                ) {
++                    Text(
++                        stringResource(R.string.auth_session_title),
++                        style = MaterialTheme.typography.headlineSmall,
++                        textAlign = TextAlign.Center,
++                    )
++                    Text(
++                        stringResource(R.string.auth_session_body),
++                        style = MaterialTheme.typography.bodyMedium,
++                        color = RekapColor.MutedText,
++                        textAlign = TextAlign.Center,
++                    )
++                }
++                GoogleSignInAction(
++                    enabled = enabled,
++                    onSignIn = onSignIn,
++                    modifier = Modifier.fillMaxWidth(),
++                    showAccountNote = false,
++                )
++            }
++        }
++    }
++}
++
++/** Panel error inline; CTA Google yang sama menjadi jalur coba lagi. */
++@Composable
++private fun MasukErrorPanel(message: Message) {
++    // Peringatan keluar akun bukan kegagalan masuk; jangan beri judul yang menyesatkan.
++    val title = if (message.text == R.string.logout_revoke_unverified) {
++        null
++    } else {
++        stringResource(R.string.auth_error_title)
++    }
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.Panel,
++        color = RekapColor.DangerSurface,
++        contentColor = RekapColor.Danger,
++    ) {
++        Column(
++            Modifier.padding(RekapSpacing.Card),
++            verticalArrangement = Arrangement.spacedBy(2.dp),
++        ) {
++            title?.let {
++                Text(
++                    it,
++                    style = MaterialTheme.typography.titleSmall,
++                    color = RekapColor.Danger,
++                )
++            }
++            ErrorText(message)
++        }
++    }
++}
++
++/** Form penautan akun lama; alur dan guard-nya tidak berubah. */
++@Composable
++private fun MasukLinkPanel(
++    email: String,
++    linkPassword: String,
++    onLinkPasswordChange: (String) -> Unit,
++    showPassword: Boolean,
++    onTogglePassword: () -> Unit,
++    busy: Boolean,
++    error: Message?,
++    onConfirm: () -> Unit,
++    onCancel: () -> Unit,
++) {
++    val passwordAction = stringResource(
++        if (showPassword) R.string.hide_password_label else R.string.show_password_label,
++    )
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RekapShape.Panel,
++        color = MaterialTheme.colorScheme.surface,
++        border = BorderStroke(1.dp, RekapColor.Outline),
++    ) {
++        Column(
++            Modifier.padding(RekapSpacing.Section),
++            verticalArrangement = Arrangement.spacedBy(RekapSpacing.Card),
++        ) {
++            Text(
++                stringResource(R.string.google_link_title),
++                style = MaterialTheme.typography.headlineSmall,
++            )
++            if (busy) Progress()
++            error?.let { ErrorText(it) }
++            Text(
++                stringResource(R.string.google_link_pending, email),
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            LabeledInput(
++                value = linkPassword,
++                onValueChange = onLinkPasswordChange,
++                label = stringResource(R.string.google_link_password),
++                enabled = !busy,
++                singleLine = true,
++                keyboardOptions = KeyboardOptions(
++                    keyboardType = KeyboardType.Password,
++                    imeAction = ImeAction.Done,
++                ),
++                keyboardActions = KeyboardActions(onDone = { if (!busy) onConfirm() }),
++                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
++                trailingIcon = {
++                    TextButton(
++                        onClick = onTogglePassword,
++                        enabled = !busy,
++                        modifier = Modifier.semantics { contentDescription = passwordAction },
++                    ) {
++                        Text(stringResource(if (showPassword) R.string.hide_password else R.string.show_password))
++                    }
++                },
++            )
++            PrimaryAction(
++                onClick = onConfirm,
++                modifier = Modifier.fillMaxWidth(),
++                enabled = !busy,
++            ) {
++                Text(stringResource(R.string.google_link_confirm))
++            }
++            TextButton(onClick = onCancel, enabled = !busy) {
++                Text(stringResource(R.string.google_link_cancel))
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt b/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
+index ffc305011a3ca6cd73ae69d3600a12f9513e3fa0..fc589a643c26d2a3fc19cc65685f12dba718f914 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/account/GoogleAccess.kt
+@@ -2,12 +2,18 @@ package id.ac.rekaptf.ui.account
+ 
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.material3.Button
++import androidx.compose.material3.ButtonDefaults
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
+ import id.ac.rekaptf.R
+ import id.ac.rekaptf.data.GoogleIdentity
+ import id.ac.rekaptf.data.GoogleSignIn
+@@ -16,7 +22,9 @@ import id.ac.rekaptf.data.GoogleSignInFailed
+ import id.ac.rekaptf.data.GoogleSignInUnavailable
+ import id.ac.rekaptf.data.GoogleSignInUnreadable
+ import id.ac.rekaptf.ui.components.Message
+-import id.ac.rekaptf.ui.components.PrimaryAction
++import id.ac.rekaptf.ui.components.theme.RekapColor
++import id.ac.rekaptf.ui.components.theme.RekapShape
++import id.ac.rekaptf.ui.components.theme.RekapSize
+ import id.ac.rekaptf.ui.components.theme.RekapSpacing
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+@@ -53,6 +61,9 @@ internal fun requestGoogleAccess(
+             GoogleAccess.Failed(Message(R.string.google_credential_unreadable))
+         } catch (failed: GoogleSignInFailed) {
+             GoogleAccess.Failed(Message(R.string.google_failed))
++        } catch (unexpected: Exception) {
++            // Jangan biarkan penjaga ketukan ganda tertahan bila pemilih melempar galat tak terduga.
++            GoogleAccess.Failed(Message(R.string.google_failed))
+         }
+         onResult(result)
+     }
+@@ -64,23 +75,43 @@ internal fun GoogleSignInAction(
+     enabled: Boolean,
+     onSignIn: () -> Unit,
+     modifier: Modifier = Modifier,
++    showAccountNote: Boolean = true,
+ ) {
+     val configured = GoogleSignIn.configured()
++    val note = when {
++        // Alasan tombol nonaktif harus tetap terlihat di semua state, termasuk sesi berakhir.
++        !configured -> R.string.google_not_configured
++        showAccountNote -> R.string.google_sign_in_note
++        else -> null
++    }
+     Column(
+         modifier = modifier.fillMaxWidth(),
+         verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
+     ) {
+-        PrimaryAction(
++        Button(
+             onClick = onSignIn,
+-            modifier = Modifier.fillMaxWidth(),
++            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Action),
+             enabled = enabled && configured,
++            shape = RekapShape.Badge,
++            colors = ButtonDefaults.buttonColors(
++                containerColor = RekapColor.Ink,
++                contentColor = RekapColor.Background,
++            ),
++            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+         ) {
+-            Text(stringResource(R.string.google_sign_in))
++            Text(
++                stringResource(R.string.google_sign_in),
++                style = MaterialTheme.typography.labelLarge,
++            )
++        }
++        note?.let {
++            Text(
++                stringResource(it),
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                textAlign = TextAlign.Center,
++                modifier = Modifier.fillMaxWidth(),
++            )
+         }
+-        Text(
+-            stringResource(if (configured) R.string.google_sign_in_note else R.string.google_not_configured),
+-            style = MaterialTheme.typography.bodySmall,
+-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+-        )
+     }
+ }
+diff --git a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+index c56fd6b947364fb1a7294237c11dac2b86f4e378..2ec9be2f5a5de30c2a0d1f16dca062e516b01b1a 100644
+--- a/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
++++ b/app/src/main/java/id/ac/rekaptf/ui/components/theme/RekapTheme.kt
+@@ -65,6 +65,8 @@ internal object RekapShape {
+     val TransactionCard = RoundedCornerShape(16.dp)
+     val DraftCard = RoundedCornerShape(16.dp)
+     val Badge = RoundedCornerShape(999.dp)
++    /** Kartu hero Masuk Stitch memakai radius 32dp. */
++    val Hero = RoundedCornerShape(32.dp)
+ }
+ 
+ internal object RekapSpacing {
+diff --git a/app/src/main/res/values/design_v2_strings.xml b/app/src/main/res/values/design_v2_strings.xml
+index b3f0d248a7e7c54fa7edb24581738c40390857a1..27f038cfffb3925e4c14f0bb6f564bef649883db 100644
+--- a/app/src/main/res/values/design_v2_strings.xml
++++ b/app/src/main/res/values/design_v2_strings.xml
+@@ -15,7 +15,6 @@
+     <string name="account_role_line">Satu akun untuk satu usaha</string>
+     <string name="account_group_business">Identitas usaha</string>
+     <string name="account_group_recap">Rekap dan berkas</string>
+-    <string name="auth_brand_note">Pencatatan pemasukan UMKM dari bukti transfer pelanggan.</string>
+     <string name="account_single_role">Tanpa peran tambahan</string>
+     <string name="account_single_role_body">Data transaksi terpisah per akun. Tidak ada pemilihan peran, undangan anggota, atau manajemen tim.</string>
+ 
+diff --git a/app/src/main/res/values/google_strings.xml b/app/src/main/res/values/google_strings.xml
+index fad6583fa5132580bddde1bc8fb7cd3f826f4ee3..82aa845c58a02e37f6089654bb1558eae65b07ee 100644
+--- a/app/src/main/res/values/google_strings.xml
++++ b/app/src/main/res/values/google_strings.xml
+@@ -2,8 +2,17 @@
+ <resources>
+     <string name="google_sign_in">Masuk dengan Google</string>
+     <string name="google_sign_in_note">Akun baru dibuat dari nama tampilan Google. Anda dapat mengubah nama usaha setelah masuk.</string>
+-    <string name="account_continue_title">Masuk atau buat akun</string>
+-    <string name="account_continue_note">Gunakan akun Google untuk masuk atau membuat akun RekapTF.</string>
++    <string name="auth_hero_headline">Catat pemasukan usaha lebih rapi</string>
++    <string name="auth_hero_body">Masuk dengan akun Google Anda untuk menyimpan catatan transaksi, draf bukti transfer, dan rekap pemasukan usaha.</string>
++    <string name="auth_benefit_fast_title">Akses cepat tanpa kata sandi baru</string>
++    <string name="auth_benefit_fast_body">Gunakan akun Google yang sudah terpasang di perangkat Android Anda.</string>
++    <string name="auth_benefit_scope_title">Khusus pencatatan pemasukan UMKM</string>
++    <string name="auth_benefit_scope_body">RekapTF hanya mencatat dan merekap pemasukan, tanpa akses ke rekening bank Anda.</string>
++    <string name="auth_loading_title">Menyiapkan sesi Anda…</string>
++    <string name="auth_loading_body">Mohon tunggu sebentar, kami sedang memverifikasi akun Google Anda.</string>
++    <string name="auth_error_title">Gagal masuk dengan Google</string>
++    <string name="auth_session_title">Sesi Anda telah berakhir</string>
++    <string name="auth_session_body">Untuk menjaga keamanan data usaha, silakan masuk kembali dengan akun Google Anda.</string>
+     <string name="google_cancelled">Masuk dengan Google dibatalkan.</string>
+     <string name="google_unavailable">Layanan masuk Google tidak tersedia di perangkat ini. Coba lagi nanti.</string>
+     <string name="google_failed">Masuk dengan Google gagal. Coba lagi.</string>
