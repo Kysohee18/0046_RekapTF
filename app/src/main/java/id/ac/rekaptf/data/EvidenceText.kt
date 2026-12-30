@@ -316,7 +316,7 @@ internal fun canonicalMappedEvidenceText(text: String): String {
                 receiptRupiah.matchEntire(rawAmount)?.groupValues?.drop(1)?.firstOrNull(String::isNotEmpty)
                     ?.filter(Char::isDigit)?.toLongOrNull()
             } else {
-                receiptAmount(rawAmount)?.filter(Char::isDigit)?.toLongOrNull()
+                parseWholeRupiah(rawAmount)
             }
             parsedAmount?.takeIf { it > 0 }?.let(amounts::add)
         }
