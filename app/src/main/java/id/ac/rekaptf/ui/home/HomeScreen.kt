@@ -183,14 +183,10 @@ private fun SurfaceError(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun CategoryComposition(summary: WorkState, onRecap: () -> Unit) {
+private fun CategoryComposition(summary: WorkState) {
     val data = summary.value as? HomeData ?: return
     if (data.categories.isEmpty()) return
-    SectionHeader(
-        title = stringResource(R.string.home_composition),
-        actionLabel = stringResource(R.string.home_recap),
-        onAction = onRecap,
-    )
+    SectionHeader(title = stringResource(R.string.home_composition))
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
