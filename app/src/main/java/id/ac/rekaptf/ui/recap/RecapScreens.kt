@@ -100,7 +100,38 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-internal data class SnapshotExportState(
+/** Identitas permintaan hasil rekap: rekap tersimpan atau periode terpakai, plus sinyal ledger saat dimuat. */
+internal data class RecapRequest(
+    val savedId: String?,
+    val period: DateRange?,
+    val ledger: Long,
+    val walletId: String = "",
+)
+
+private data class DailyTotal(val date: String, val amount: Long)
+
+private data class RecapPresentation(val recap: Recap, val days: List<DailyTotal>)
+
+// Compute the chart once per response. The original row order is used for the list and PDF.
+private suspend fun Recap.prepareForDisplay(): RecapPresentation = withContext(Dispatchers.Default) {
+    val summary = this@prepareForDisplay
+    if (summary.count != summary.items.size) return@withContext RecapPresentation(summary, emptyList())
+    val totals = mutableMapOf<String, Long>()
+    for (row in summary.items) {
+        val previous = totals[row.paidOn]
+        if (row.amount <= 0 || (previous == null && parseDate(row.paidOn) == null)) {
+            return@withContext RecapPresentation(summary, emptyList())
+        }
+        totals[row.paidOn] = (previous ?: 0L) + row.amount
+    }
+    val days = totals.entries
+        .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenByDescending { it.key })
+        .take(3)
+        .map { DailyTotal(it.key, it.value) }
+    RecapPresentation(summary, days)
+}
+
+internal data class RecapExportState(
     val pending: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
