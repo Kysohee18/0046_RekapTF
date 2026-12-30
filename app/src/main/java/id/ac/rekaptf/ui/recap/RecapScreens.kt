@@ -726,6 +726,7 @@ private fun SavedRecapForm(
     PrimaryAction(enabled = !state.busy, modifier = Modifier.fillMaxWidth(), onClick = {
         error = when {
             name.isBlank() -> R.string.error_entry_name
+            !name.trim().validField(120) -> R.string.form_length_error
             !DateRange(from, to).valid -> R.string.work_range_error
             else -> null
         }
