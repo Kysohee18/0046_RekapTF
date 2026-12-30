@@ -173,6 +173,7 @@ internal class AccountViewModel(
 
     fun sessionExpired() {
         if (_state.value.businessName != null) {
+            sessionScreens.viewModelStore.clear()
             _state.value = AccountState(error = Message(R.string.error_session_expired))
         }
     }
