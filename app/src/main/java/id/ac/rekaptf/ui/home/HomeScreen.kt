@@ -191,10 +191,11 @@ private fun CategoryComposition(summary: WorkState) {
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Tight),
     ) {
-        data.categories.forEach { category ->
+        data.categories.forEachIndexed { index, category ->
             CompositionTile(
                 label = category.label,
-                amount = money(category.amount),
+                color = if (index == 0) RekapColor.Sky else RekapColor.Success,
+                amount = remember(category.amount) { money(category.amount) },
                 sharePercent = category.share,
                 modifier = Modifier.weight(1f),
             )
