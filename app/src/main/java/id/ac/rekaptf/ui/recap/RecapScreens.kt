@@ -739,7 +739,7 @@ private fun SavedRecapForm(
         }
     }) { Text(stringResource(R.string.save)) }
     if (saved.id.isNotEmpty()) {
-        SecondaryAction(enabled = !state.busy, onClick = { onOpenRecap(saved.id) }, modifier = Modifier.fillMaxWidth()) {
+        SecondaryAction(enabled = !state.busy, onClick = onOpenRecap, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.work_open_recap))
         }
         TextButton(enabled = !state.busy, onClick = { confirming = true }) {
