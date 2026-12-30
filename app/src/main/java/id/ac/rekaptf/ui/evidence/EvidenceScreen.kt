@@ -140,7 +140,9 @@ internal fun EvidenceRoute(
             null
         }
     }
-    BackHandler(enabled = state.busy) { model.cancel() }
+    BackHandler(enabled = state.busy || batchState.busy) {
+        if (batchState.busy) batch.stopAfterCurrent() else model.cancel()
+    }
     val chosen = selected
     val preview = (state.value as? EvidencePreview)?.takeIf { it.selection == selection }?.bitmap
     val unsupported = state.error?.text == R.string.evidence_unsupported_error
