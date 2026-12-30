@@ -658,7 +658,30 @@ internal fun SavedRecapEditorRoute(
         Text(stringResource(R.string.design_saved_recap_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
         WorkFeedback(state, retry = if (state.value == null) load else null)
         (state.value as? SavedRecap)?.let { saved ->
-            SavedRecapForm(saved, state, model, repository, onOpenRecap)
+            SavedRecapForm(saved, state, model, repository, requestOpen) { dirty = it }
+        }
+        pending?.let { action ->
+            AlertDialog(
+                onDismissRequest = { pending = null },
+                title = { Text(stringResource(R.string.design_discard_title)) },
+                text = { Text(stringResource(R.string.design_discard_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pending = null
+                        when (action) {
+                            PendingLeave.Back -> onBack()
+                            PendingLeave.Open -> id?.let(onOpenRecap)
+                        }
+                    }) {
+                        Text(stringResource(R.string.design_discard_action), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pending = null }) {
+                        Text(stringResource(R.string.design_discard_stay))
+                    }
+                },
+            )
         }
     }
 }
