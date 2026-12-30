@@ -126,17 +126,44 @@ internal class RekapRepository {
 
     suspend fun saveIncome(drafts: Boolean, income: Income): Income =
         Income(authenticated("PUT", itemPath(incomePath(drafts), income.id), income.fields()))
+            .also { if (!drafts) ledgerChanged() }
+
+    suspend fun createManualIncome(income: Income, requestId: String): Income =
+        Income(authenticated("POST", "/v1/transactions", income.fields().put("requestId", requestId)))
+            .also { ledgerChanged() }
 
     suspend fun deleteIncome(drafts: Boolean, id: String) {
         authenticated("DELETE", itemPath(incomePath(drafts), id))
+        if (!drafts) ledgerChanged()
     }
 
     suspend fun confirmDraft(income: Income): Income =
         Income(authenticated("POST", itemPath("drafts", income.id) + "/confirm", income.fields()))
+            .also { ledgerChanged() }
 
-    suspend fun recap(range: DateRange): Recap {
-        val response = authenticated("GET", "/v1/recap?from=${encode(range.from)}&to=${encode(range.to)}")
-        return withContext(Dispatchers.Default) { Recap(response) }
+    suspend fun wallets(): List<Wallet> =
+        authenticated("GET", "/v1/wallets").decodeItems(::Wallet)
+            .sortedWith(compareBy<Wallet> { it.archived }.thenByDescending { it.isDefault }.thenBy { it.name })
+
+    suspend fun saveWallet(id: String?, name: String, note: String, primary: Boolean, archive: Boolean) {
+        val title = name.trim()
+        require(title.isNotEmpty() && title.validField(120) && note.validField(1000))
+        require(!archive || !primary)
+        val body = JSONObject().put("name", title).put("note", note.trim())
+        if (primary) body.put("isDefault", true)
+        if (archive) body.put("archived", true)
+        if (id == null) authenticated("POST", "/v1/wallets", body)
+        else authenticated("PUT", itemPath("wallets", id), body)
+        ledgerChanged()
+    }
+
+    suspend fun recap(range: DateRange, walletId: String = ""): Recap {
+        require(range.valid)
+        val wallet = if (walletId.isEmpty()) "" else "&walletId=" + encode(walletId)
+        val response = authenticated("GET", "/v1/recap?from=${encode(range.from)}&to=${encode(range.to)}$wallet")
+        return withContext(Dispatchers.Default) {
+            Recap(response).also { require(it.matches(range, walletId)) }
+        }
     }
 
     suspend fun savedRecaps(query: String = ""): List<SavedRecap> =
