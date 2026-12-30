@@ -19,7 +19,7 @@
 
 ## Percobaan OCR Google ML Kit
 
-SRS v0.4 menetapkan Baidu Cloud OCR di backend. Lampiran mengusulkan Google ML Kit Text Recognition v2 di Android sebagai penggantinya. Jalankan perubahan tersebut sebagai percobaan setelah ada tugas implementasi. Keputusan yang diperlukan adalah menerima hasil uji dan mengesahkan ML Kit melalui revisi SRS, atau mempertahankan Baidu sebagai alur rilis. [Panduan resmi ML Kit untuk Android](https://developers.google.com/ml-kit/vision/text-recognition/v2/android?hl=id)
+SRS v0.17 yang dikunci menetapkan Google ML Kit Text Recognition v2 di Android sebagai OCR awal, DeepSeek untuk fallback terbatas, dan penolakan lokal untuk bukti di luar cakupan. Baidu tidak dipakai sebagai jalur rilis. [Panduan resmi ML Kit untuk Android](https://developers.google.com/ml-kit/vision/text-recognition/v2/android?hl=id)
 
 - Uji model Latin *bundled* untuk memproses satu gambar langsung di Android. OCR dapat berjalan offline dan gambar sumber tetap di perangkat. `minSdk 24` pada scaffold memenuhi minimum API 23 pada panduan ML Kit. Profil perangkat minimum dan target performa masih perlu ditetapkan berdasarkan hasil uji.
 - Tampilkan pratinjau dan status pemrosesan. Jaga layar tetap responsif. Kendalikan resolusi bila perlu sambil menjaga teks kecil terbaca. Sediakan pilihan untuk memilih ulang gambar ketika teks tidak terbaca.
