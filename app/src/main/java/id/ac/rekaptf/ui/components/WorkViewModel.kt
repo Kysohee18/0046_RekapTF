@@ -32,14 +32,29 @@ internal class WorkViewModel(private val onExpired: () -> Unit) : ViewModel() {
     val outcome = completed.asStateFlow()
     private var loading: Job? = null
     private var action: Job? = null
+    private var loadId = 0
+    private var pendingTab: Any? = null
 
-    fun <T : Any> load(@StringRes fallback: Int, task: suspend () -> T) {
+    // One result per navigation entry. Never reuse results for another query or date range.
+    fun <T : Any> loadTab(@StringRes fallback: Int, key: Any, task: suspend () -> T) {
+        if (pendingTab == key && loading?.isActive == true) return
+        pendingTab = key
+        val previous = mutable.value
+        if (previous.value != null && previous.tag == key && previous.error == null) {
+            refresh(fallback, key, background = true, task = task)
+        } else {
+            load(fallback, key, task)
+        }
+    }
+
+    fun <T : Any> load(@StringRes fallback: Int, tag: Any? = null, task: suspend () -> T) {
         if (mutable.value.busy || completed.value != null) return
+        val id = ++loadId
         loading?.cancel()
         mutable.value = WorkState(loading = true)
         loading = viewModelScope.launch {
-            try {
-                mutable.value = WorkState(value = task())
+            val value = try {
+                task()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: SessionExpired) {
