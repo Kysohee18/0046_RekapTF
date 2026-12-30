@@ -152,7 +152,7 @@ private fun AccountNavigation(modifier: Modifier, account: AccountViewModel) {
             AccountScreen(
                 state = screenState,
                 onEdit = account::clearError,
-                onGoogle = account::continueWithGoogle,
+                onGoogle = { identity -> account.continueWithGoogle(identity) },
                 onGoogleLink = account::linkGoogle,
                 onGoogleCancel = account::cancelGoogleLink,
                 onGoogleFailure = account::reportGoogleFailure,
