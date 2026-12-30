@@ -702,6 +702,10 @@ private fun SavedRecapForm(
     var error by remember { mutableStateOf<Int?>(null) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val period = Period.fromKey(periodKey)
+    val dirty = name != saved.name || period != saved.period ||
+        from != saved.range.from || to != saved.range.to
+    LaunchedEffect(dirty) { onDirty(dirty) }
+    DisposableEffect(Unit) { onDispose { onDirty(false) } }
     LabeledInput(value = name, onValueChange = { name = it; error = null },
         label = stringResource(R.string.work_recap_name), modifier = Modifier.fillMaxWidth(),
         enabled = !state.busy, singleLine = true)
