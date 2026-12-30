@@ -49,6 +49,7 @@ internal class RekapApi {
                     val count = reader.read(text, 0, text.size)
                     if (count < 0) null else runCatching { JSONObject(String(text, 0, count)) }.getOrNull()
                 }
+                // Kode dipakai untuk membedakan penyebab kegagalan tanpa membaca pesan.
                 val code = failure?.optString("code")?.trim()?.takeIf(String::isNotEmpty)
                 val message = failure?.optString("message")?.trim()?.take(400)?.takeIf(String::isNotEmpty)
                 throw ApiError(status, message, code)
