@@ -146,15 +146,15 @@ internal fun LabeledInput(
             keyboardActions = keyboardActions,
             trailingIcon = trailingIcon,
             supportingText = supportingText,
-            shape = MaterialTheme.shapes.extraSmall,
+            shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colors.surface,
-                unfocusedContainerColor = colors.surface,
-                disabledContainerColor = colors.surface,
-                errorContainerColor = colors.surface,
-                focusedBorderColor = colors.secondary,
+                focusedContainerColor = colors.surfaceContainerHigh,
+                unfocusedContainerColor = colors.surfaceContainerHigh,
+                disabledContainerColor = colors.surfaceContainerHigh,
+                errorContainerColor = colors.surfaceContainerHigh,
+                focusedBorderColor = colors.primary,
                 unfocusedBorderColor = colors.outline,
-                cursorColor = colors.secondary,
+                cursorColor = colors.primary,
             ),
         )
     }
