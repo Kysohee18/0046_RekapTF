@@ -73,11 +73,11 @@ import id.ac.rekaptf.ui.components.WorkState
 import id.ac.rekaptf.ui.components.WorkViewModel
 import id.ac.rekaptf.ui.components.theme.RekapColor
 import id.ac.rekaptf.ui.components.theme.RekapShape
-import id.ac.rekaptf.ui.components.theme.RekapSize
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
+import id.ac.rekaptf.ui.components.tabContentOnResume
 import id.ac.rekaptf.ui.components.workModel
 
-private enum class DraftFilter { All, NeedsReview }
+private data class LedgerList(val rows: List<Income>, val wallets: List<Wallet>)
 
 @Composable
 internal fun IncomeListRoute(
