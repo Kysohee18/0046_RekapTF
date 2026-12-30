@@ -692,7 +692,8 @@ private fun SavedRecapForm(
     state: WorkState,
     model: WorkViewModel,
     repository: RekapRepository,
-    onOpenRecap: (String) -> Unit,
+    onOpenRecap: () -> Unit,
+    onDirty: (Boolean) -> Unit,
 ) {
     var name by rememberSaveable(saved.id) { mutableStateOf(saved.name) }
     var periodKey by rememberSaveable(saved.id) { mutableStateOf(saved.period.key) }
