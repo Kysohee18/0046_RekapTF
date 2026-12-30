@@ -645,9 +645,9 @@ internal fun SavedRecapEditorRoute(
         if (state.value == null && !state.loading) load()
     }
     WorkOutcomeEffect(model) { if (it == WorkOutcome.Back) onBack() }
-    BackHandler(enabled = state.busy) {}
+    BackHandler(enabled = state.busy || dirty) { if (!state.busy) requestBack() }
     FormPage {
-        ScreenBar(onBack = onBack, enabled = !state.busy) {
+        ScreenBar(onBack = requestBack, enabled = !state.busy) {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.labelLarge,
