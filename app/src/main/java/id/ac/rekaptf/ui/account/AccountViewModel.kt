@@ -153,6 +153,7 @@ internal class AccountViewModel(
         val current = _state.value
         if (current.busy || current.businessName == null) return
         _state.value = AccountState(busy = true)
+        sessionScreens.viewModelStore.clear()
         viewModelScope.launch {
             val warning = try {
                 account.signOut()
