@@ -121,7 +121,7 @@ internal fun InfoPanel(
         Surface(
             onClick = onClick,
             modifier = modifier.fillMaxWidth().semantics { role = Role.Button },
-            shape = RekapShape.Square,
+            shape = RekapShape.TransactionCard,
             color = RekapColor.InfoSurface,
             contentColor = RekapColor.Ink,
             content = content,
