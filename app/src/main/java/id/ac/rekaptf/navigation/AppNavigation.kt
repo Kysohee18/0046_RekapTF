@@ -139,8 +139,13 @@ internal fun RekapApp(account: AccountViewModel = viewModel()) {
             AccountNavigation(Modifier.padding(padding).consumeWindowInsets(padding), account)
         }
     } else {
-        CompositionLocalProvider(LocalViewModelStoreOwner provides account.sessionScreens) {
-            HomeNavigation(business, account, snackbar)
+        val nav = rememberNavController()
+        val goHome: () -> Unit = remember(nav) { { nav.openRoot(RootTab.HomeTab) } }
+        CompositionLocalProvider(
+            LocalViewModelStoreOwner provides account.sessionScreens,
+            LocalGoHome provides goHome,
+        ) {
+            HomeNavigation(nav, business, account, snackbar)
         }
     }
 }
@@ -165,12 +170,16 @@ private fun AccountNavigation(modifier: Modifier, account: AccountViewModel) {
 
 @Composable
 private fun HomeNavigation(
+    nav: NavHostController,
     business: String,
     account: AccountViewModel,
     snackbar: SnackbarHostState,
 ) {
-    val nav = rememberNavController()
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val keyboardOpen by remember(ime, density) {
+        derivedStateOf { ime.getBottom(density) > 0 }
+    }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var addMenuOpen by remember { mutableStateOf(false) }
