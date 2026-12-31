@@ -226,11 +226,11 @@
 
     <!-- Bukti dan draf desain -->
     <string name="design_evidence_preview">Pratinjau bukti</string>
-    <string name="design_evidence_select">Pilih bukti dari galeri</string>
+    <string name="design_evidence_select">Pilih dari galeri</string>
     <string name="design_evidence_reselect">Pilih ulang</string>
     <string name="design_evidence_single">1 gambar</string>
-    <string name="design_evidence_local_title">OCR awal di perangkat</string>
-    <string name="design_evidence_local_body">ML Kit membaca bukti di perangkat. Data yang sudah valid diproses tanpa AI. DeepSeek menerima potongan bidang yang perlu dibaca, atau satu gambar utuh jika struktur bukti tidak bisa dipetakan.</string>
+    <string name="design_evidence_local_title">Privasi gambar</string>
+    <string name="design_evidence_local_body">Bukti dibaca di HP. Jika perlu, potongan nominal atau tanggal dikirim ke DeepSeek. Gambar utuh hanya dikirim setelah Anda setuju.</string>
     <string name="design_evidence_cloud_title">Gambar diproses oleh layanan AI</string>
     <string name="design_evidence_loading">Memuat pratinjau…</string>
     <string name="design_evidence_processing">Membaca bukti…</string>
@@ -269,8 +269,8 @@
     <!-- Bukti batch -->
     <string name="evidence_batch_pick_hint">Pilih hingga %1$d gambar struk, nota, atau bukti transfer Livin’ dari galeri.</string>
     <string name="evidence_batch_empty">Belum ada gambar yang dipilih</string>
-    <string name="evidence_batch_limit_error">Maksimal %1$d gambar sekali pilih. Kurangi jumlah gambar, lalu pilih ulang.</string>
-    <string name="evidence_batch_summary">%1$d dari %2$d gambar sudah menjadi draf</string>
+    <string name="evidence_batch_limit_error">Pilih maksimal %1$d gambar.</string>
+    <string name="evidence_batch_summary">%1$d dari %2$d gambar menjadi draf</string>
     <string name="evidence_batch_progress">Memproses gambar %1$d dari %2$d…</string>
     <string name="evidence_batch_item">Gambar %1$d</string>
     <string name="evidence_batch_preview_index">Lihat gambar %1$d</string>
@@ -280,7 +280,7 @@
     <string name="evidence_batch_saved">Draf tersimpan</string>
     <string name="evidence_batch_unreadable">Gambar atau format bukti tidak terbaca</string>
     <string name="evidence_batch_unknown">Hasil belum diketahui</string>
-    <string name="evidence_batch_unknown_hint">Cek daftar draf sebelum memilih ulang gambar yang hasilnya belum diketahui.</string>
+    <string name="evidence_batch_unknown_hint">Periksa daftar draf sebelum mencoba lagi agar tidak tercatat dua kali.</string>
     <string name="evidence_batch_stopping">Menunggu gambar ini selesai…</string>
     <string name="evidence_batch_stop">Hentikan setelah gambar ini</string>
     <string name="evidence_batch_process">Proses bukti</string>
