@@ -104,11 +104,10 @@ internal fun NavGraphBuilder.workRoutes(
                 ),
             ) {
             if (drafts) {
-                val accountState by account.state.collectAsStateWithLifecycle()
                 IncomeListRoute(
                     repository, drafts, expired, back,
                     onOpen = open,
-                    businessName = accountState.businessName.orEmpty(),
+                    businessName = header.businessName.orEmpty(),
                     onManage = onManageAccount,
                 )
             } else {
@@ -144,13 +143,9 @@ internal fun NavGraphBuilder.workRoutes(
                         if (nav.popBackStack()) openIncome(transactionId)
                         return@IncomeEditorRoute
                     }
-                    // Drop the confirmed editor before saving the drafts tab state.
-                    nav.popBackStack(DraftsPath, inclusive = false)
-                    nav.navigate(TransactionsPath) {
-                        popUpTo(home) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    nav.popBackStack()
+                    if (nav.currentDestination?.route == EvidencePath) nav.popBackStack()
+                    nav.openRoot(RootTab.TransactionsTab)
                     openIncome(transactionId)
                 }
             }
