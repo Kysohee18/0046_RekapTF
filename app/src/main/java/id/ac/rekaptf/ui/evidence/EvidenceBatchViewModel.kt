@@ -27,6 +27,7 @@ internal data class BatchImage(
     val result: BatchResult = BatchResult.Pending,
     /** ID draf yang dibuat untuk gambar ini; terisi bila hasil = Saved. */
     val draftId: String? = null,
+    val evidenceKind: SupportedEvidenceKind? = null,
 )
 
 internal data class EvidenceBatchState(
@@ -77,7 +78,7 @@ internal class EvidenceBatchViewModel : ViewModel() {
                         break
                     } catch (error: EvidenceError) {
                         mark(index, when (error.text) {
-                            R.string.evidence_no_text -> BatchResult.NoText
+                            R.string.evidence_no_text, R.string.evidence_ai_required -> BatchResult.NoText
                             R.string.evidence_unsupported_error -> BatchResult.Unsupported
                             else -> BatchResult.Unreadable
                         })
