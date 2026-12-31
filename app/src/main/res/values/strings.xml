@@ -10,7 +10,7 @@
     <string name="show_password_label">Tampilkan kata sandi</string>
     <string name="hide_password_label">Sembunyikan kata sandi</string>
     <string name="home">Beranda</string>
-    <string name="home_evidence">Pilih bukti transfer</string>
+    <string name="home_evidence">Pilih bukti transaksi</string>
     <string name="home_drafts">Draf perlu ditinjau</string>
     <string name="home_transactions">Riwayat pemasukan</string>
     <string name="home_recap">Lihat rekap</string>
@@ -100,7 +100,7 @@
     <string name="draf_review_empty_title">Tidak ada draf perlu ditinjau</string>
     <string name="draf_review_empty_body">Semua draf sudah dikonfirmasi.</string>
     <string name="draf_status_review">Perlu ditinjau</string>
-    <string name="draf_source_livin">Bukti Livin’</string>
+    <string name="draf_source_livin">Transfer Livin’</string>
     <string name="draf_source_manual">Catatan manual</string>
     <string name="draf_source_evidence">Bukti transfer</string>
     <string name="draf_amount_missing">Nominal perlu diisi</string>
@@ -136,7 +136,7 @@
     <string name="transaksi_error_title">Transaksi belum dapat dimuat</string>
     <string name="transaksi_error_body">Coba muat ulang transaksi.</string>
     <string name="transaksi_row_fallback">Pemasukan</string>
-    <string name="transaksi_source_livin">Bukti Livin\'</string>
+    <string name="transaksi_source_livin">Transfer Livin’</string>
     <string name="transaksi_source_manual">Catatan manual</string>
 
     <!-- Shell navigasi -->
