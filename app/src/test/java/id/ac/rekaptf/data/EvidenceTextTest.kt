@@ -8,12 +8,135 @@ import org.junit.Test
 
 class EvidenceTextTest {
     @Test
-    fun excludesLivinQrEvenWhenAnAmountAndDateAreVisible() {
+    fun registerTimestampAndDiscountedTotalFromReceiptAnnotations() {
+        val receipt = """
+            07.07.21-10:05/2.1.89/REG
+            HARGA JUAL : 91,200
+            VC PRODUK : (4,300)
+            VC PRODUK : (3,000)
+            TOTAL : 83,900
+            TUNAI : 100,000
+            KEMBALI : 16,100
+        """.trimIndent()
+        val fields = parseEvidenceFields(relevantEvidenceText(receipt))
+        assertEquals(83900L, fields.amount)
+        assertEquals("2021-07-07", fields.paidOn)
+        assertEquals("", parseEvidenceFields(relevantEvidenceText(receipt.replace("07.07.21", "31.02.21"))).paidOn)
+    }
+
+    @Test
+    fun receiptFooterDateWinsOverPointsExpiryAndCash() {
+        val receipt = "Total Item 5 26,300\nTotal Disc. 900\nTotal Belanja 25,400\nTunai 30,000\nKembalian 4,600\nTgl. 23-07-2023 12:58:34\n31-Jul-2025"
+        val fields = parseEvidenceFields(relevantEvidenceText(receipt))
+        assertEquals(25400L, fields.amount)
+        assertEquals("2023-07-23", fields.paidOn)
+        assertTrue(isClearlyUnsupportedEvidence("SURAT JALAN\nTanggal : 19/11/2024\nJumlah 3"))
+    }
+
+    @Test
+    fun detailScanPreservesValidLocalFields() {
+        val first = EvidenceFields(amount = 350000L, payerName = "PENGIRIM")
+        val detail = EvidenceFields(352500L, "2026-10-25", "PENERIMA", "REF01")
+        assertEquals(EvidenceFields(350000L, "2026-10-25", "PENGIRIM", "REF01"), first.fillFromDetail(detail))
+    }
+
+    @Test
+    fun unreadableSuccessfulTransferCanRequestAi() {
+        val raw = "Livin by Mandiri\nTransfer Berhasil!\nNominal Transfer ?\nTanggal ?"
+        assertEquals(SupportedEvidenceKind.LIVIN_TRANSFER, classifySupportedEvidence(raw))
+        assertFalse(isClearlyUnsupportedEvidence(raw))
+        assertFalse(parseEvidenceFields(relevantEvidenceText(raw)).hasPrimaryField)
+    }
+
+    @Test
+    fun livinReadsSourceAccountHolderPrincipalAndHeaderDate() {
+        val text = """
+            Livin by Mandiri
+            Transfer Rupiah
+            Transfer Berhasil!
+            25 Okt 2026 • 18:33:22
+            Penerima
+            NAMA PENERIMA
+            Nominal Transfer
+            Rp 350.000
+            Biaya Transaksi Rp 2.500
+            Total Transaksi Rp 352.500
+            Rekening Sumber
+            NAMA PENGIRIM
+            Bank Mandiri - 0000
+        """.trimIndent()
+        val fields = parseEvidenceFields(relevantEvidenceText(text))
+        assertEquals(350_000L, fields.amount)
+        assertEquals("2026-10-25", fields.paidOn)
+        assertEquals("NAMA PENGIRIM", fields.payerName)
+        assertEquals(null, parseEvidenceFields(relevantEvidenceText(text.replace("Rp 350.000", ""))).amount)
+    }
+
+    @Test
+    fun livinFooterDoesNotMakeFeeFreeTransferAmbiguous() {
+        val text = "Livin\nTransfer Berhasil\nTotal Transaksi Rp45O.000\nBiaya transaksi termasuk PPN (bila ada)"
+        assertEquals(450_000L, parseEvidenceFields(relevantEvidenceText(text)).amount)
+        val bill = "Livin by Mandiri\nBayar\nPembayaran Berhasil\nPenyedia Jasa\nDetail Pembayaran\nTotal Rp450.000"
+        assertTrue(isClearlyUnsupportedEvidence(bill))
+        assertEquals(null, classifySupportedEvidence(bill))
+    }
+
+    @Test
+    fun footerPaymentLabelsDoNotRejectUnrecognizedReceipt() {
+        val unrecognizedReceipt = "TOKO CONTOH\nTotal Bayar Rp12.000\nQRIS\nQR Bayar"
+        assertEquals(null, classifySupportedEvidence(unrecognizedReceipt))
+        assertFalse(isClearlyUnsupportedEvidence(unrecognizedReceipt))
+        assertEquals(SupportedEvidenceKind.STORE_RECEIPT, classifySupportedEvidence("Struk\n$unrecognizedReceipt"))
+        assertTrue(isClearlyUnsupportedEvidence("QR Bayar\nRp12.000"))
+        assertTrue(isClearlyUnsupportedEvidence("Livin\nQR Bayar\nTotal Rp12.000"))
+        assertTrue(isClearlyUnsupportedEvidence("Transfer gagal"))
+    }
+
+    @Test
+    fun ambiguousQrisPaymentLabelAllowsChoiceButClearQrProofDoesNot() {
+        val receiptWithoutHeading = "TOKO CONTOH\nTotal Bayar Rp12.000\nPembayaran QRIS\nReferensi QRIS: CONTOH"
+        assertEquals(null, classifySupportedEvidence(receiptWithoutHeading))
+        assertFalse(isClearlyUnsupportedEvidence(receiptWithoutHeading))
+        assertTrue(isClearlyUnsupportedEvidence("QR Bayar\nTotal Rp12.000"))
+        assertTrue(isClearlyUnsupportedEvidence("Pembayaran QRIS berhasil"))
+        assertTrue(isClearlyUnsupportedEvidence("Livin\nReferensi QRIS: CONTOH"))
+        assertTrue(isClearlyUnsupportedEvidence("Merchant PAN"))
+    }
+
+    @Test
+    fun failureDisclaimerIsNotTransactionStatus() {
+        val disclaimer = "Hubungi kami jika transaksi gagal"
+        assertFalse(isClearlyUnsupportedEvidence(disclaimer))
+        assertEquals(SupportedEvidenceKind.STORE_RECEIPT, classifySupportedEvidence("Struk\nTotal Bayar Rp12.000\n$disclaimer"))
+        assertTrue(isClearlyUnsupportedEvidence("Status transaksi: Gagal"))
+        assertTrue(isClearlyUnsupportedEvidence("Transfer tertunda"))
+    }
+
+    @Test
+    fun repeatedReceiptMarkersLeaveKindUnknownAndAllowManualAiChoice() {
+        val sample = "TOKO CONTOH\nKasir A\nKasir A\nTotal Bayar Rp12.000"
+        assertEquals(null, classifySupportedEvidence(sample))
+        assertFalse(isClearlyUnsupportedEvidence(sample))
+    }
+
+    @Test
+    fun recognizableBlockedEvidenceStaysOutsideAiFallback() {
+        for (sample in listOf("QR Bayar", "Livin\nTransfer gagal", "Transfer tertunda", "Belum lunas")) {
+            assertEquals(null, classifySupportedEvidence(sample))
+            assertTrue(isClearlyUnsupportedEvidence(sample))
+        }
+    }
+    @Test
+    fun readsSuccessfulLivinQrWithoutUsingPanAsAmount() {
         val sample = "Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\n06 Nov 2026 13:34:15 WIB\n" +
             "Penerima\nToko Contoh\nTotal Transaksi\nRp 5.000\nSumber Dana\nNo. Referensi QRIS\nMerchant PAN"
-        assertFalse(isSupportedEvidence(sample))
-        assertFalse(needsEvidenceChoice(sample))
-        assertTrue(assertThrows(EvidenceTextError::class.java) { relevantEvidenceText(sample) }.unsupported)
+        assertEquals(SupportedEvidenceKind.LIVIN_QRIS, classifySupportedEvidence(sample))
+        assertFalse(isClearlyUnsupportedEvidence(sample))
+        val fields = parseEvidenceFields(relevantEvidenceText(sample))
+        assertEquals(5000L, fields.amount)
+        assertEquals("2026-11-06", fields.paidOn)
+        assertEquals("", fields.reference)
+        assertFalse(isSupportedEvidence(sample.replace("Pembayaran Berhasil!", "Pembayaran gagal")))
         assertFalse(isSupportedEvidence("Livin\nTransfer Berhasil\nMerchant PAN\nTotal Rp5.000"))
         assertFalse(isSupportedEvidence("Livin\nTransfer Berhasil\nQ RBayar\nTotal Rp5.000"))
     }
@@ -189,7 +312,7 @@ class EvidenceTextTest {
     }
 
     @Test
-    fun rejectsQrPaymentFailedTransferAndBankNameWithoutTransferTemplate() {
+    fun rejectsFailedQrPaymentFailedTransferAndBankNameWithoutTransferTemplate() {
         listOf(
             "Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000",
             "Livin’ by Mandiri\nTransfer belum berhasil\nNominal Transfer: Rp10.000",
