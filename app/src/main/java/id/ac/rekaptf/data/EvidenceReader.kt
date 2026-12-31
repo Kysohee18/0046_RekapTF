@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
-internal class EvidenceError(@StringRes val text: Int) : IOException()
+internal class EvidenceError(@StringRes val text: Int, val knownKind: SupportedEvidenceKind? = null) : IOException()
 
 internal class EvidenceReader(context: Context) {
     private val resolver = context.applicationContext.contentResolver
@@ -33,8 +33,23 @@ internal class EvidenceReader(context: Context) {
     }
 
     suspend fun extract(uri: Uri, repository: RekapRepository): Income {
-        val recognised = withContext(Dispatchers.IO) {
+        val recognised = readLocal(uri) ?: throw EvidenceError(R.string.evidence_no_text)
+        val fields = recognised.fields
+        if (fields.complete) return repository.extractStructured(fields)
+        if (!fields.hasPrimaryField) {
+            throw EvidenceError(R.string.evidence_ai_required, recognised.kind)
+        }
+        val resolved = withContext(Dispatchers.IO) {
+            fillMissingFields(uri, fields, repository, recognised.kind, recognised.text, recognised.sample)
+        }
+        if (resolved.hasPrimaryField) return repository.extractStructured(resolved)
+        throw EvidenceError(R.string.evidence_ai_required, recognised.kind)
+    }
+
+    private suspend fun readLocal(uri: Uri): LocalText? {
+        return withContext(Dispatchers.IO) {
             val bounds = imageBounds(uri)
+            if (bounds.outMimeType !in setOf("image/jpeg", "image/png")) throw EvidenceError(R.string.evidence_format_error)
             val sample = sampleSize(bounds, 3072, if (lowMemory) 1_400_000L else 2_500_000L)
             val first = scan(uri, sample)
             val detail = if (lowMemory) sample else sampleSize(bounds, 4096, 3_500_000L)
@@ -45,7 +60,12 @@ internal class EvidenceReader(context: Context) {
                     if (first == null || error.text == R.string.evidence_unsupported_error) throw error
                     first
                 }
-                if (second == null || (first?.fields?.hasPrimaryField == true && !second.fields.complete)) first else second
+                when {
+                    second == null -> first
+                    first == null -> second
+                    first.kind != second.kind -> if (first.fields.hasPrimaryField) first else second
+                    else -> combineScans(first, second)
+                }
             }
         } ?: throw EvidenceError(R.string.evidence_no_text)
 
