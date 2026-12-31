@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +88,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.ac.rekaptf.R
+import id.ac.rekaptf.ui.components.LocalGoHome
 import id.ac.rekaptf.data.Directory
 import id.ac.rekaptf.data.Period
 import id.ac.rekaptf.ui.account.AccountScreen
@@ -112,7 +114,7 @@ private const val DataAccount = "data-account"
 private const val RecordId = "recordId"
 private const val NewRecord = "new"
 
-private enum class RootTab(val path: String, @StringRes val label: Int) {
+internal enum class RootTab(val path: String, @StringRes val label: Int) {
     HomeTab(Home, R.string.home),
     EvidenceTab(DraftsPath, R.string.shell_tab_evidence),
     TransactionsTab(TransactionsPath, R.string.shell_tab_transactions),
