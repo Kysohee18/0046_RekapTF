@@ -56,7 +56,7 @@ private val inlineReference = Regex("""[•·|]\s*(?:no\.?|nomor)\s+(?:referensi
 private val payerName = Regex("""[\p{L}][\p{L}\p{M} .’'\-]{0,119}""")
 private val reference = Regex("""[A-Za-z0-9][A-Za-z0-9\-/.]{2,79}""")
 private val storeReceiptTitle = Regex("""^(?:struk|nota|k[uw]itansi|receipt)\b""", RegexOption.IGNORE_CASE)
-private val storeReceiptField = Regex("""^(kasir|subtotal|sub\s+total|ppn|tunai|kembali(?:an)?)\b""", RegexOption.IGNORE_CASE)
+private val storeReceiptField = Regex("""^(kasir|total\s+[b38][ea]lan\s*ja|total\s+disc|harga\s+jual|non\s+tunai|total\s+ite[mnr]|subtotal|sub\s+total|ppn|tunai|kembali(?:an)?)\b""", RegexOption.IGNORE_CASE)
 private val unpaidReceipt = Regex(
     """\b(?:belum\s+(?:dibayar|lunas)|menunggu\s+pembayaran|unpaid|payment\s+pending)\b""",
     RegexOption.IGNORE_CASE,
@@ -74,6 +74,23 @@ private val relevantFieldLabel = Regex(
     """(?i)\b(?:nominal|jumlah(?:\s+transfer|\s+bayar)?|grand\s+total|total(?:\s+bayar|\s+pembayaran|\s+belanja|\s+transfer|\s+transaksi)?|tanggal(?:\s+transaksi|\s+transfer)?|waktu(?:\s+transaksi|\s+transfer)?)\b""",
 )
 
+private val ocrRupiah = Regex("""^(?:rp\.?|idr)\s*[0-9o][0-9o.,]{0,24}$""", RegexOption.IGNORE_CASE)
+
+internal fun transferCurrencyValue(text: String): String? {
+    if (!ocrRupiah.matches(text) || text.none(Char::isDigit)) return null
+    return text.replace('O', '0').replace('o', '0').takeIf { parseWholeRupiah(it) != null }
+}
+
+private fun transferAmount(value: String): String? =
+    receiptAmount(transferCurrencyValue(value) ?: value)
+
+internal fun isPrincipalRow(text: String): Boolean = principalLabel.matches(text.trim())
+
+internal fun isTransferAmountRowLabel(text: String): Boolean =
+    principalLabel.matchEntire(text)?.groupValues?.get(1)?.isBlank() == true ||
+        totalLabel.matchEntire(text)?.groupValues?.get(1)?.isBlank() == true ||
+        (transferFeeLabel.containsMatchIn(text) && text.none(Char::isDigit))
+
 private fun receiptAmount(value: String): String? =
     when {
         currency.matches(value) ->
@@ -82,15 +99,29 @@ private fun receiptAmount(value: String): String? =
         else -> null
     }
 
-private fun storeReceiptText(lines: List<String>, joined: String): String {
-    val fields = lines.mapNotNull { storeReceiptField.find(it)?.groupValues?.get(1)?.lowercase(Locale.ROOT) }
+private val shopTotal = Regex("""(?i)^t?otal\s+[b38][ea]lan\s*ja\b""")
+private val itemHeading = Regex("""(?i)^t?otal\s+[il]te[mnr]?\b""")
+private val spacedThousands = Regex("""(?<=\d)([.,])\s+(?=\d{3}\b)""")
+private val footerStamp = Regex(
+    """(?i)^(?:[ti1]?[ga][l1i]|al|[l1])[.,]?\s*[:\-]?\s*(\d{2}[-/]\d{2}[-/]\d{4})\s+(?:[01]\d|2[0-3]):[0-5]\d""",
+)
+
+internal fun normalizeReceiptRow(line: String): String {
+    val text = dateSpacing.replace(line.trim(), "$1")
+    if (text.startsWith("TOTAL.", true)) return "Total " + text.drop(6).trim()
+    if (text.startsWith("total", true) || text.startsWith("otal", true)) {
+        return shopTotal.replace(itemHeading.replace(text, "Total Item"), "Total Belanja")
+    }
+    return text
+}
+
+private fun receiptValue(text: String): Long? =
+    parseWholeRupiah(spacedThousands.replace(text, "$1"))
+
+private fun receiptFieldKinds(lines: List<String>): Set<String> =
+    lines.mapNotNull { storeReceiptField.find(it)?.groupValues?.get(1)?.lowercase(Locale.ROOT) }
         .map { if (it == "sub total") "subtotal" else if (it == "kembalian") "kembali" else it }
         .toSet()
-    if ((lines.take(8).none(storeReceiptTitle::containsMatchIn) && fields.size < 2) ||
-        unpaidReceipt.containsMatchIn(joined)
-    ) {
-        throw EvidenceTextError(unsupported = true)
-    }
 
     val payable = linkedSetOf<Long>()
     val totals = linkedSetOf<Long>()
