@@ -19,7 +19,7 @@ import java.io.IOException
 internal class RecapPdf(context: Context) {
     private val app = context.applicationContext
 
-    suspend fun save(uri: Uri, recap: Recap): Unit = withContext(Dispatchers.IO) {
+    suspend fun save(uri: Uri, recap: Recap, walletLabel: String): Unit = withContext(Dispatchers.IO) {
         val document = PdfDocument()
         try {
             val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -32,6 +32,7 @@ internal class RecapPdf(context: Context) {
             val line = Paint().apply { color = Color.rgb(206, 217, 214) }
             var index = 0
             var pageNumber = 1
+            val walletText = app.getString(R.string.recap_pdf_wallet, walletLabel.replace(Whitespace, " ").trim())
             do {
                 ensureActive()
                 val page = document.startPage(
@@ -49,6 +50,14 @@ internal class RecapPdf(context: Context) {
                         app.getString(R.string.recap_pdf_total, money(recap.total)),
                         Left, 122f, strong,
                     )
+                    val walletLayout = StaticLayout.Builder.obtain(walletText, 0, walletText.length, body, (AmountX - Left).toInt())
+                        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                        .setMaxLines(2)
+                        .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                        .setIncludePad(false)
+                        .build()
+                    canvas.drawLayout(walletLayout, Left, 144f)
+                    val tableTop = 144f + walletLayout.height + 14f
                     if (recap.items.isEmpty()) {
                         canvas.drawText(app.getString(R.string.work_empty_recap), Left, 158f, body)
                     } else {
