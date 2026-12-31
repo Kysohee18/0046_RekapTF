@@ -78,7 +78,7 @@ internal class RecapPdf(context: Context) {
                             .setIncludePad(false)
                             .build()
                         val rowHeight = maxOf(24f, layout.height + 12f)
-                        if (y + rowHeight > 780f && y > 178f) break
+                        if (y + rowHeight > 780f && y > rowFloor) break
                         canvas.drawText(displayDate(income.paidOn), Left, y + 11f, body)
                         canvas.drawPayer(layout, y)
                         canvas.drawText(money(income.amount), AmountX, y + 11f, amount)
@@ -102,8 +102,12 @@ internal class RecapPdf(context: Context) {
     }
 
     private fun Canvas.drawPayer(layout: StaticLayout, y: Float) {
+        drawLayout(layout, PayerX, y)
+    }
+
+    private fun Canvas.drawLayout(layout: StaticLayout, x: Float, y: Float) {
         val saved = save()
-        translate(PayerX, y)
+        translate(x, y)
         layout.draw(this)
         restoreToCount(saved)
     }
