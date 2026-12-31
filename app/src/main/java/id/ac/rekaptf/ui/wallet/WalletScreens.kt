@@ -99,10 +99,9 @@ internal fun WalletEditorRoute(
         )
         PageTitle(stringResource(if (id == null) R.string.wallet_new else R.string.wallet_edit))
         WorkFeedback(state, retry = if (state.value == null) load else null)
-        val list = (state.value as? WalletList)?.items ?: return@FormPage
-        val current = list.firstOrNull { it.id == id } ?: Wallet("", "")
-        var name by rememberSaveable(id) { mutableStateOf(current.name) }
-        var note by rememberSaveable(id) { mutableStateOf(current.note) }
+        val list = wallets ?: return@FormPage
+        var name by requireNotNull(nameState)
+        var note by requireNotNull(noteState)
         var error by remember { mutableStateOf<Int?>(null) }
         var archive by rememberSaveable { mutableStateOf(false) }
         val enabled = !state.busy && !current.archived
@@ -156,7 +155,7 @@ internal fun WalletEditorRoute(
 @Composable
 internal fun RecapWalletFilter(
     repository: RekapRepository, onExpired: () -> Unit, selected: String,
-    enabled: Boolean, onSelect: (String) -> Unit,
+    enabled: Boolean, onSelect: (String, String) -> Unit,
 ) {
     val model: WorkViewModel = viewModel(key = "recap-wallets", factory = viewModelFactory {
         initializer { WorkViewModel(onExpired) }
@@ -166,6 +165,25 @@ internal fun RecapWalletFilter(
     } }
     val state = model.tabContentOnResume(load)
     val wallets = (state.value as? WalletList)?.items
-    if (wallets == null) WorkFeedback(state, retry = load)
-    else WalletChoice(wallets, selected, enabled, true, onSelect)
+    if (wallets == null) {
+        WorkFeedback(state, retry = load)
+    } else {
+        val allLabel = stringResource(R.string.wallet_all)
+        val invalid = stringResource(R.string.wallet_invalid)
+        val options = listOf(Wallet("", allLabel)) + wallets
+        val labels = HashMap<String, String>(options.size)
+        for (option in options) {
+            labels[option.id] = when {
+                option.id.isEmpty() -> allLabel
+                option.archived -> stringResource(R.string.wallet_archived_name, option.name)
+                option.isDefault -> stringResource(R.string.wallet_main_name, option.name)
+                else -> option.name
+            }
+        }
+        val resolved = labels[selected] ?: invalid
+        LaunchedEffect(selected, resolved) { onSelect(selected, resolved) }
+        WalletChoice(wallets, selected, enabled, true) { id ->
+            onSelect(id, labels[id] ?: invalid)
+        }
+    }
 }
