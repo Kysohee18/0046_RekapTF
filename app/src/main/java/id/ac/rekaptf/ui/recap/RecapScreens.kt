@@ -305,7 +305,7 @@ internal fun RecapRoute(
     RecapPage {
         item(key = "controls", contentType = "controls") {
             Column(verticalArrangement = Arrangement.spacedBy(RekapSpacing.Tight)) {
-                ScreenBar(onBack = onBack, enabled = !exportState.saving) {
+                ScreenBar(onBack = onBack, enabled = !exportState.saving, showHome = savedId != null) {
                     Text(
                         stringResource(R.string.app_name),
                         style = MaterialTheme.typography.labelLarge,
@@ -314,8 +314,9 @@ internal fun RecapRoute(
                 }
                 PageTitle(stringResource(R.string.work_recap))
                 initial?.let { Text(it.name, style = MaterialTheme.typography.titleMedium) }
-                RecapWalletFilter(repository, onExpired, walletId, !exportState.saving && !exportState.pending) {
-                    walletId = it
+                RecapWalletFilter(repository, onExpired, walletId, !exportState.saving && !exportState.pending) { id, label ->
+                    walletId = id
+                    walletLabel = label
                 }
                 if (savedId == null) {
                     val period = Period.fromKey(periodKey)
@@ -373,7 +374,8 @@ internal fun RecapRoute(
                             } else if (!export.state.value.pending && !export.state.value.saving) {
                                 // Hasil dan identitas permintaannya dibekukan bersama.
                                 val (frozen, frozenRequest) = snapshot
-                                export.prepare(frozen, frozenRequest)
+                                val label = walletLabel.ifBlank { context.getString(R.string.wallet_all) }
+                                export.prepare(frozen, frozenRequest, label)
                                 create.launch("RekapTF-${frozen.range.from}-${frozen.range.to}.pdf")
                             }
                         }) { Text(stringResource(R.string.recap_pdf_export)) }
@@ -653,7 +655,7 @@ internal fun SavedRecapEditorRoute(
     WorkOutcomeEffect(model) { if (it == WorkOutcome.Back) onBack() }
     BackHandler(enabled = state.busy || dirty) { if (!state.busy) requestBack() }
     FormPage {
-        ScreenBar(onBack = requestBack, enabled = !state.busy) {
+        ScreenBar(onBack = requestBack, enabled = !state.busy, unsavedChanges = dirty) {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.labelLarge,
