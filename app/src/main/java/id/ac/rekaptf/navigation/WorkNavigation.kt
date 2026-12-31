@@ -37,12 +37,13 @@ private const val SavedRecapResult = "$RecapPath/$SavedPath/{$IdArg}"
 internal fun NavGraphBuilder.workRoutes(
     nav: NavHostController,
     account: AccountViewModel,
-    home: String,
     onManageAccount: () -> Unit,
 ) {
     val repository = account.repository
     val expired = account::sessionExpired
-    val back: () -> Unit = { nav.popBackStack() }
+    val back: () -> Unit = {
+        if (nav.previousBackStackEntry != null) nav.popBackStack()
+    }
     val openIncome: (String) -> Unit = { id ->
         // Ketukan ganda tidak boleh menumpuk dua tujuan detail yang sama.
         // currentDestination.route menyimpan pola "transactions/{id}", bukan ID konkret;
@@ -59,13 +60,8 @@ internal fun NavGraphBuilder.workRoutes(
     val openFile: () -> Unit = { nav.navigate(SnapshotPath) { launchSingleTop = true } }
 
     val showDrafts: () -> Unit = {
-        if (!nav.popBackStack(DraftsPath, inclusive = false)) {
-            nav.navigate(DraftsPath) {
-                popUpTo(EvidencePath) { inclusive = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
+        if (nav.currentDestination?.route == EvidencePath) nav.popBackStack()
+        nav.openRoot(RootTab.EvidenceTab)
     }
     composable(EvidencePath) { entry ->
         EvidenceRoute(
