@@ -75,8 +75,9 @@ internal fun BatchEvidenceContent(
     val canOpenDrafts = saved > 0 || unknown
     val currentPreview = preview?.takeIf { it.uri == previewUri }
 
-    val failed = state.items.count { it.result == BatchResult.Unreadable }
-    val allFailed = failed == state.items.size && failed > 0
+    val allFailed = state.items.isNotEmpty() && state.items.all {
+        it.result == BatchResult.Unreadable || it.result == BatchResult.Unsupported
+    }
     Column(
         Modifier.fillMaxWidth()
             .background(if (allFailed) RekapColor.DangerSurface else RekapColor.Accent, RekapShape.BentoLarge)
@@ -89,10 +90,7 @@ internal fun BatchEvidenceContent(
             color = if (allFailed) RekapColor.Danger else RekapColor.OnPop,
             style = MaterialTheme.typography.titleLarge,
         )
-        if (showPreview && state.items.size == MaxEvidenceImages) {
-            Text(stringResource(R.string.evidence_selection_full), color = RekapColor.OnPop,
-                style = MaterialTheme.typography.bodyMedium)
-        } else if (saved > 0) {
+        if (saved > 0) {
             Text(stringResource(R.string.design_draft_outside_total), color = RekapColor.OnPop,
                 style = MaterialTheme.typography.bodyMedium)
         }
