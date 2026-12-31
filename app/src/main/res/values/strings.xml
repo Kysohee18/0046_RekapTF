@@ -397,13 +397,19 @@
     <string name="snapshot_write_error">Snapshot gagal ditulis. Pilih tujuan lain dan coba lagi.</string>
     <string name="snapshot_read_error">Snapshot gagal dibuka. Pilih berkas ulang.</string>
     <string name="snapshot_invalid_error">Berkas ini bukan snapshot RekapTF yang valid.</string>
-    <string name="evidence_no_text">Tidak ada teks yang terbaca</string>
+    <string name="evidence_ai_required">Nominal dan tanggal belum terbaca.</string>
+    <string name="draft_partial_title">Draf belum lengkap</string>
+    <string name="evidence_no_text">Teks atau jenis bukti belum dikenali</string>
+    <string name="evidence_ai_send">Kirim ke AI</string>
+    <string name="evidence_ai_send_disclosure">Kirim gambar ini ke DeepSeek untuk membaca bukti? Periksa hasilnya sebelum konfirmasi.</string>
+    <string name="evidence_ai_read_receipt">Baca struk dengan AI</string>
+    <string name="evidence_ai_read_transfer">Baca transfer Livin’ dengan AI</string>
     <string name="evidence_ai_action">Coba baca dengan AI</string>
     <string name="evidence_ai_select">Pilih jenis bukti</string>
-    <string name="evidence_ai_disclosure">Pilih jenis bukti untuk memastikan gambar ini berupa struk atau transfer Livin’ yang berhasil. QRIS tidak didukung. RekapTF hanya mengirim gambar ini ke DeepSeek. Periksa hasil sebelum konfirmasi.</string>
+    <string name="evidence_ai_disclosure">Pilih jenis bukti untuk mengirim gambar ini ke DeepSeek. Gunakan struk atau bukti transfer Livin’ yang berhasil.</string>
     <string name="evidence_ai_processing">AI sedang membaca gambar…</string>
     <string name="evidence_ai_failed">AI belum berhasil membaca bukti. Periksa daftar draf sebelum mencoba lagi.</string>
-    <string name="evidence_batch_unsupported">Jenis bukti tidak didukung</string>
+    <string name="evidence_batch_unsupported">Gunakan struk atau bukti transfer Livin’ yang berhasil.</string>
     <string name="wallet_title">Dompet usaha</string>
     <string name="wallet_hint">Kelola dompet dan lihat riwayat pemasukan</string>
     <string name="wallet_label">Dompet</string>
@@ -433,5 +439,5 @@
     <string name="draft_optional_payer">Nama pengirim belum tersedia. Isi jika diketahui.</string>
     <string name="draft_optional_reference">Nomor referensi belum tersedia. Isi jika ada.</string>
     <string name="evidence_ai_receipt_processing">AI sedang membaca gambar struk…</string>
-    <string name="evidence_ai_livin_processing">AI sedang membaca gambar bukti Livin’…</string>
+    <string name="evidence_ai_livin_processing">AI sedang membaca bukti transfer Livin’…</string>
 </resources>
