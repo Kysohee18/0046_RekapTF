@@ -50,6 +50,12 @@ import id.ac.rekaptf.ui.components.theme.RekapShape
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import id.ac.rekaptf.ui.income.IncomeCard
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.semantics.contentDescription
+import id.ac.rekaptf.ui.components.RekapGlyph
+import id.ac.rekaptf.ui.components.RekapIcon
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -132,6 +138,13 @@ private fun HomeHeader(business: String, onManage: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
     ) {
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primary,
+        ) {
+            RekapGlyph(RekapIcon.Receipt, Modifier.padding(9.dp), MaterialTheme.colorScheme.onPrimary)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RekapSpacing.TextGap)) {
             Text(
                 stringResource(R.string.app_name),
@@ -147,8 +160,15 @@ private fun HomeHeader(business: String, onManage: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        TextButton(onClick = onManage) {
-            Text(stringResource(R.string.shell_data_account))
+        val accountLabel = stringResource(R.string.shell_data_account)
+        FilledIconButton(
+            onClick = onManage,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = accountLabel },
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
+        ) {
+            RekapGlyph(RekapIcon.Account, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurface)
         }
     }
 }
