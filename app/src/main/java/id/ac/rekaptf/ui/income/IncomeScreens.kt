@@ -338,10 +338,11 @@ private fun IncomeDetails(data: IncomeEditorData, busy: Boolean, onEdit: () -> U
             MetaRow(stringResource(R.string.income_id_label), item.id)
         }
     }
-    InfoPanel(
-        title = item.source,
-        body = stringResource(if (item.source == "Manual") R.string.manual_income_source_note else R.string.income_source_note),
-    )
+    if (item.source == "Manual") {
+        MetaRow(stringResource(R.string.income_source_label), item.source)
+    } else {
+        InfoPanel(title = item.source, body = stringResource(R.string.income_source_note))
+    }
     PrimaryAction(onClick = onEdit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.design_income_edit), Modifier.weight(1f))
         ForwardGlyph()
@@ -442,7 +443,7 @@ private fun IncomeForm(
         reference != item.reference || note != item.note || category != item.categoryId || payer != item.payerId || wallet != originalWallet)
     val requestBack = { if (dirty) discarding = true else onBack() }
     BackHandler(enabled = dirty && !state.busy, onBack = requestBack)
-    ScreenBar(onBack = requestBack, enabled = !state.busy) {
+    ScreenBar(onBack = requestBack, enabled = !state.busy, unsavedChanges = dirty) {
         if (dirty) {
             Text(
                 stringResource(R.string.form_unsaved_hint),
@@ -476,7 +477,12 @@ private fun IncomeForm(
     }
     if (drafts) {
         InfoPanel(
-            title = stringResource(if (converted) R.string.design_income_confirmed else R.string.design_draft_outside_total),
+            title = stringResource(when {
+                converted -> R.string.design_income_confirmed
+                validAmount(amount, allowMissing = false) == null || parseDate(date) == null ->
+                    R.string.draft_partial_title
+                else -> R.string.design_draft_outside_total
+            }),
             body = stringResource(if (converted) R.string.work_converted_notice else R.string.draft_review_hint),
         )
     }
