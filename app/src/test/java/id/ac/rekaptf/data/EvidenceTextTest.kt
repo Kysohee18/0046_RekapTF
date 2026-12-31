@@ -363,6 +363,7 @@ class EvidenceTextTest {
         val parsed = relevantEvidenceText("Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000") {
             markers = it
         }
+        assertFalse(parseEvidenceFields(parsed).hasPrimaryField)
         val seen = requireNotNull(markers)
         assertTrue(seen.brand)
         assertTrue(seen.qrBayar)
@@ -372,14 +373,12 @@ class EvidenceTextTest {
     }
 
     @Test
-    fun rejectsQrPaymentWhenBrandAndTitleAreSplitAcrossLines() {
+    fun recognizesQrPaymentWithSplitBrandAndUnreadableTotal() {
         val receipt = "by\nmandiri\nQR Bayar\nPembayaran QRIS berhasil\nDetail Transaksi\nTotal Transaksi"
         var markers: EvidenceMarkers? = null
-        assertTrue(
-            assertThrows(EvidenceTextError::class.java) {
-                relevantEvidenceText(receipt) { markers = it }
-            }.unsupported,
-        )
+        val parsed = relevantEvidenceText(receipt) { markers = it }
+        assertEquals(SupportedEvidenceKind.LIVIN_QRIS, classifySupportedEvidence(receipt))
+        assertFalse(parseEvidenceFields(parsed).hasPrimaryField)
         val seen = requireNotNull(markers)
         assertFalse(seen.success)
         assertTrue(seen.qrBayar)
