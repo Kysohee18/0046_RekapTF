@@ -118,13 +118,16 @@ internal class EvidenceReader(context: Context) {
         val result = recognize(decode(uri, sample))
         val raw = result.text.take(32_768)
         if (needsEvidenceChoice(raw)) return null
+        val kind = classifySupportedEvidence(raw) ?: run {
+            if (isClearlyUnsupportedEvidence(raw)) throw EvidenceError(R.string.evidence_unsupported_error)
+            return null
+        }
         val relevant = try {
-            relevantEvidenceText(raw)
+            relevantEvidenceText(amountRows(result, kind))
         } catch (error: EvidenceTextError) {
-            if (error.unsupported) throw EvidenceError(R.string.evidence_unsupported_error)
+            if (error.unsupported) return null
             ""
         }
-        val kind = classifySupportedEvidence(raw) ?: throw EvidenceError(R.string.evidence_unsupported_error)
         return LocalText(result, sample, parseEvidenceFields(relevant), kind)
     }
 
