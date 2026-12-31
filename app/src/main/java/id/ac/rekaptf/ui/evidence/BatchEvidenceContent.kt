@@ -134,9 +134,14 @@ internal fun BatchEvidenceContent(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.evidence_batch_item, index + 1), style = MaterialTheme.typography.titleMedium)
+                    val status = when {
+                        item.result == BatchResult.NoText && item.evidenceKind != null -> R.string.evidence_ai_required
+                        item.result == BatchResult.ReadingAi && state.reading?.index == index ->
+                            state.reading.kind.processingLabel
+                        else -> item.result.label
+                    }
                     Text(
-                        stringResource(state.reading?.takeIf { it.index == index && item.result == BatchResult.ReadingAi }
-                            ?.kind?.processingLabel ?: item.result.label),
+                        stringResource(status),
                         style = MaterialTheme.typography.bodySmall,
                         color = when (item.result) {
                             BatchResult.Saved -> RekapColor.Success
@@ -162,7 +167,7 @@ internal fun BatchEvidenceContent(
             }
             if (item.result == BatchResult.NoText) {
                 androidx.compose.runtime.key(item.uri, index) {
-                    EvidenceAiAction(enabled = !state.busy) { kind -> onReadAi(index, kind) }
+                    EvidenceAiAction(enabled = !state.busy, knownKind = item.evidenceKind) { kind -> onReadAi(index, kind) }
                 }
             }
         }
