@@ -41,6 +41,9 @@ android {
             buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
         }
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             buildConfigField("String", "API_BASE_URL", apiBaseUrl.orElse("").get().asBuildConfigString())
             buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
         }
