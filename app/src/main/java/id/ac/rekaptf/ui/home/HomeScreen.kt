@@ -73,9 +73,9 @@ internal suspend fun loadHome(
     val names = repository.list(Directory.Categories).associate { it.id to it.name }
     val pending = repository.listIncome(drafts = true).count { it.status != "converted" }
     val categories = recap.items
-        .groupBy { income -> names[income.categoryId] ?: uncategorized }
-        .map { (label, items) ->
-            val amount = items.sumOf { it.amount }
+        .groupingBy { income -> names[income.categoryId] ?: uncategorized }
+        .fold(0L) { sum, item -> sum + item.amount }
+        .map { (label, amount) ->
             HomeCategoryTotal(
                 label = label,
                 amount = amount,
@@ -107,7 +107,7 @@ internal fun HomeScreen(
     FormPage {
         HomeHeader(business, onManage)
         MonthlySummary(summary, onRetrySummary, onRecap)
-        ActionRow(stringResource(R.string.wallet_title), detail = stringResource(R.string.wallet_hint), accent = RekapColor.Sky, onClick = onWallets)
+        ActionRow(stringResource(R.string.wallet_title), accent = RekapColor.Sky, onClick = onWallets)
         CategoryComposition(summary)
         DraftsPanel(summary, onDrafts)
         RecentTransactions(summary, onTransactions, onOpenIncome)
