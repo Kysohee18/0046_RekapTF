@@ -141,18 +141,21 @@ internal data class RecapExportState(
 internal class RecapExportViewModel : ViewModel() {
     private var selected: Recap? = null
     private var selectedRequest: RecapRequest? = null
+    private var selectedWalletLabel: String = ""
     private val status = MutableStateFlow(RecapExportState())
     val state = status.asStateFlow()
 
-    fun prepare(recap: Recap, request: RecapRequest) {
+    fun prepare(recap: Recap, request: RecapRequest, walletLabel: String) {
         selected = recap
         selectedRequest = request
+        selectedWalletLabel = walletLabel
         status.value = RecapExportState(pending = true)
     }
 
     fun abort(@StringRes message: Int) {
         selected = null
         selectedRequest = null
+        selectedWalletLabel = ""
         status.value = RecapExportState(error = Message(message))
     }
 
