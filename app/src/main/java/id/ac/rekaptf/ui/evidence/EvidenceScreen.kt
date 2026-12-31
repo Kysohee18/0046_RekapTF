@@ -376,46 +376,34 @@ internal fun EvidenceAiAction(
     PrimaryAction(
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
-        onClick = { type = null; choosing = true },
+        onClick = { choosing = true },
     ) { Text(stringResource(R.string.evidence_ai_action)) }
     if (choosing && enabled) {
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.evidence_ai_select)) },
+            title = { Text(stringResource(if (knownKind == null) R.string.evidence_ai_select else R.string.evidence_ai_send)) },
             text = {
                 Column(
                     Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
                 ) {
-                    Text(stringResource(R.string.evidence_ai_disclosure))
-                    for (kind in listOf(SupportedEvidenceKind.STORE_RECEIPT, SupportedEvidenceKind.LIVIN_TRANSFER)) {
-                        val label = when (kind) {
-                            SupportedEvidenceKind.STORE_RECEIPT -> R.string.evidence_type_receipt
-                            SupportedEvidenceKind.LIVIN_TRANSFER -> R.string.evidence_type_transfer
-                        }
-                        FilterChip(
-                            selected = type == kind,
-                            onClick = { type = kind },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
-                            leadingIcon = if (type == kind) ({
-                                RekapGlyph(RekapIcon.Check, Modifier.size(RekapSize.IconSmall), RekapColor.Accent)
-                            }) else null,
-                            label = { Text(stringResource(label)) },
-                        )
+                    Text(stringResource(if (knownKind == null) R.string.evidence_ai_disclosure else R.string.evidence_ai_send_disclosure))
+                    if (knownKind == null) {
+                        PrimaryAction(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { approve(SupportedEvidenceKind.STORE_RECEIPT) },
+                        ) { Text(stringResource(R.string.evidence_ai_read_receipt)) }
+                        PrimaryAction(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { approve(SupportedEvidenceKind.LIVIN_TRANSFER) },
+                        ) { Text(stringResource(R.string.evidence_ai_read_transfer)) }
                     }
                 }
             },
             confirmButton = {
-                PrimaryAction(
-                    enabled = type != null,
-                    onClick = {
-                        val selectedKind = type
-                        if (choosing && selectedKind != null) {
-                            choosing = false
-                            onConfirm(selectedKind)
-                        }
-                    },
-                ) { Text(stringResource(R.string.evidence_ai_action)) }
+                if (knownKind != null) {
+                    PrimaryAction(onClick = { approve(knownKind) }) { Text(stringResource(R.string.evidence_ai_send)) }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) }
