@@ -58,9 +58,39 @@ import id.ac.rekaptf.ui.components.theme.RekapTextSize
 
 internal enum class BadgeTone { Success, Info, Muted, Danger }
 
+internal val LocalGoHome = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /** Baris kembali ringkas untuk layar selain tab utama. */
 @Composable
-internal fun ScreenBar(onBack: (() -> Unit)?, enabled: Boolean = true, action: (@Composable () -> Unit)? = null) {
+internal fun ScreenBar(
+    onBack: (() -> Unit)?,
+    enabled: Boolean = true,
+    unsavedChanges: Boolean = false,
+    showHome: Boolean = true,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val home = LocalGoHome.current
+    var confirmHome by rememberSaveable { mutableStateOf(false) }
+    if (confirmHome && home != null) {
+        AlertDialog(
+            onDismissRequest = { confirmHome = false },
+            title = { Text(stringResource(R.string.design_discard_title)) },
+            text = { Text(stringResource(R.string.design_discard_body)) },
+            confirmButton = {
+                TextButton(enabled = enabled, onClick = {
+                    confirmHome = false
+                    home()
+                }) {
+                    Text(stringResource(R.string.design_discard_action), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmHome = false }) {
+                    Text(stringResource(R.string.design_discard_stay))
+                }
+            },
+        )
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = RekapSize.Touch),
         verticalAlignment = Alignment.CenterVertically,
@@ -68,6 +98,16 @@ internal fun ScreenBar(onBack: (() -> Unit)?, enabled: Boolean = true, action: (
         if (onBack != null) {
             TextButton(onClick = onBack, enabled = enabled) {
                 Text(stringResource(R.string.back))
+            }
+        }
+        if (showHome && home != null) {
+            val label = stringResource(R.string.home)
+            IconButton(
+                onClick = { if (unsavedChanges) confirmHome = true else home() },
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = label },
+            ) {
+                RekapGlyph(RekapIcon.Home, Modifier.size(RekapSize.IconMedium), LocalContentColor.current)
             }
         }
         Spacer(Modifier.weight(1f))
