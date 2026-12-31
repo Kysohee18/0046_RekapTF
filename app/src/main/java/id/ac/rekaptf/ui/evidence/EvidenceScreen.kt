@@ -356,14 +356,23 @@ private fun fileLabel(uri: String): String {
 internal val SupportedEvidenceKind.processingLabel: Int
     get() = when (this) {
         SupportedEvidenceKind.STORE_RECEIPT -> R.string.evidence_ai_receipt_processing
-        SupportedEvidenceKind.LIVIN_TRANSFER -> R.string.evidence_ai_livin_processing
+        SupportedEvidenceKind.LIVIN_TRANSFER, SupportedEvidenceKind.LIVIN_QRIS -> R.string.evidence_ai_livin_processing
     }
 
 /** The selection is local. Only the selected image goes to the vision endpoint. */
 @Composable
-internal fun EvidenceAiAction(enabled: Boolean = true, onConfirm: (SupportedEvidenceKind) -> Unit) {
+internal fun EvidenceAiAction(
+    enabled: Boolean = true,
+    knownKind: SupportedEvidenceKind? = null,
+    onConfirm: (SupportedEvidenceKind) -> Unit,
+) {
     var choosing by rememberSaveable { mutableStateOf(false) }
-    var type by rememberSaveable { mutableStateOf<SupportedEvidenceKind?>(null) }
+    fun approve(kind: SupportedEvidenceKind) {
+        if (!choosing || !enabled) return
+        choosing = false
+        onConfirm(kind)
+    }
+
     PrimaryAction(
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
