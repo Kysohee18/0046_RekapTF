@@ -186,7 +186,12 @@ private fun storeReceiptText(rawLines: List<String>): String {
         }
     }
 
-    val amount = (if (hasPayableLabel) payable else totals).singleOrNull()
+    val amount = when {
+        hasPayableLabel -> payable.singleOrNull()
+        totals.isNotEmpty() -> totals.singleOrNull()
+        lines.any(discountRow::containsMatchIn) || lines.any { storeTotalLabel.matches(it) && !itemTotal.matches(it) } -> null
+        else -> itemTotals.singleOrNull()
+    }
     val date = (if (labeledDates.isEmpty()) headerDates else labeledDates).singleOrNull()
     return listOfNotNull("Struk", amount?.let { "Total Bayar: Rp$it" }, date?.let { "Tanggal: $it" })
         .joinToString("\n")
@@ -226,7 +231,8 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
     )
     when (classifySupportedEvidence(text)) {
         null -> throw EvidenceTextError(unsupported = true)
-        SupportedEvidenceKind.STORE_RECEIPT -> return storeReceiptText(lines, joined)
+        SupportedEvidenceKind.STORE_RECEIPT -> return storeReceiptText(lines)
+        SupportedEvidenceKind.LIVIN_QRIS -> return livinQrText(lines)
         SupportedEvidenceKind.LIVIN_TRANSFER -> Unit
     }
 
@@ -238,6 +244,7 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
     val payers = linkedSetOf<String>()
     val references = linkedSetOf<String>()
     var hasFees = false
+    var hasPrincipalLabel = false
 
     for ((index, line) in lines.withIndex()) {
         val next = lines.getOrNull(index + 1).orEmpty()
@@ -248,7 +255,7 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
         }
 
         if (feeOrBalanceLabel.containsMatchIn(line)) {
-            hasFees = hasFees || !lowerLines[index].startsWith("saldo")
+            hasFees = hasFees || transferFeeLabel.containsMatchIn(line)
             continue
         }
         // A bare currency value on the line after a fee or balance label
