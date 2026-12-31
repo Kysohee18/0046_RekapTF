@@ -265,7 +265,7 @@ private fun HomeNavigation(
                     scope.launch { snackbar.showSnackbar(context.getString(message)) }
                 }
             }
-            workRoutes(nav, account, home = Home, onManageAccount = openAccount)
+            workRoutes(nav, account, onManageAccount = openAccount)
         }
     }
     if (addMenuOpen) {
@@ -320,10 +320,17 @@ private fun RekapNavHost(
     )
 }
 
-private fun NavHostController.openRoot(tab: RootTab) {
-    if (currentDestination?.route == tab.path) return
+internal fun NavHostController.openRoot(tab: RootTab) {
+    val current = currentDestination?.route ?: return
+    if (current == tab.path) return
+    // Only root destinations may be restored when selecting a tab again.
+    val fromTab = RootTab.entries.any { it.path == current }
+    if (tab == RootTab.HomeTab) {
+        popBackStack(Home, inclusive = false, saveState = fromTab)
+        return
+    }
     navigate(tab.path) {
-        popUpTo(Home) { saveState = true }
+        popUpTo(Home) { saveState = fromTab }
         launchSingleTop = true
         restoreState = true
     }
