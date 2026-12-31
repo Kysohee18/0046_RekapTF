@@ -314,7 +314,7 @@ class EvidenceTextTest {
     @Test
     fun rejectsFailedQrPaymentFailedTransferAndBankNameWithoutTransferTemplate() {
         listOf(
-            "Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000",
+            "Livin’ by Mandiri\nQR Bayar\nPembayaran gagal!\nNo. Referensi QRIS\nRp10.000",
             "Livin’ by Mandiri\nTransfer belum berhasil\nNominal Transfer: Rp10.000",
             "Bank Mandiri\nTransfer Rupiah\nTransfer Berhasil\nMetode Transfer\nRp10.000",
             "by Mandiri\nTransfer Berhasil\nRp10.000",
@@ -358,12 +358,10 @@ class EvidenceTextTest {
     }
 
     @Test
-    fun reportsFormatMarkersOnlyForRejectedQrPayment() {
+    fun reportsFormatMarkersWithoutLeakingQrPaymentData() {
         var markers: EvidenceMarkers? = null
-        assertThrows(EvidenceTextError::class.java) {
-            relevantEvidenceText("Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000") {
-                markers = it
-            }
+        val parsed = relevantEvidenceText("Livin’ by Mandiri\nQR Bayar\nPembayaran Berhasil!\nNo. Referensi QRIS\nRp10.000") {
+            markers = it
         }
         val seen = requireNotNull(markers)
         assertTrue(seen.brand)
