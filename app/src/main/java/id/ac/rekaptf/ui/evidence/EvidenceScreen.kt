@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import id.ac.rekaptf.ui.components.RekapGlyph
 import id.ac.rekaptf.ui.components.RekapIcon
 import androidx.compose.foundation.layout.size
@@ -26,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,7 +145,8 @@ internal fun EvidenceRoute(
     val preview = (state.value as? EvidencePreview)?.takeIf { it.selection == selection }?.bitmap
     val unsupported = state.error?.text == R.string.evidence_unsupported_error
     val unreadable = state.error?.text == R.string.evidence_ocr_error
-    val noText = state.error?.text == R.string.evidence_no_text
+    val needsAi = state.error?.text == R.string.evidence_no_text ||
+        state.error?.text == R.string.evidence_ai_required
     var readingKind by rememberSaveable(selection) { mutableStateOf<SupportedEvidenceKind?>(null) }
     val pickImage = {
         val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
