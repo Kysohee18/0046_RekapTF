@@ -440,4 +440,6 @@
     <string name="draft_optional_reference">Nomor referensi belum tersedia. Isi jika ada.</string>
     <string name="evidence_ai_receipt_processing">AI sedang membaca gambar struk…</string>
     <string name="evidence_ai_livin_processing">AI sedang membaca bukti transfer Livin’…</string>
+    <string name="home_manage_wallets">Kelola dompet</string>
+    <string name="home_primary_badge">&#9734; Utama</string>
 </resources>

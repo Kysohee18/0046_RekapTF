@@ -50,6 +50,10 @@ import id.ac.rekaptf.ui.components.theme.RekapShape
 import id.ac.rekaptf.ui.components.theme.RekapSpacing
 import id.ac.rekaptf.ui.income.IncomeCard
 import kotlin.math.roundToInt
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import id.ac.rekaptf.data.Wallet
 
 internal data class HomeCategoryTotal(val label: String, val amount: Long, val share: Int)
 
@@ -58,10 +62,11 @@ internal data class HomeData(
     val categories: List<HomeCategoryTotal>,
     val recent: List<Income>,
     val draftsToReview: Int,
+    val wallets: List<Wallet>? = null,
 )
 
 /**
- * Satu permintaan untuk Beranda: rekap bulan aktif, komposisi kategori, dan draf
+ * Data untuk Beranda: rekap bulan aktif, komposisi kategori, dan draf
  * yang belum dikonfirmasi. Hanya transaksi terkonfirmasi yang dihitung.
  */
 internal suspend fun loadHome(
@@ -89,6 +94,11 @@ internal suspend fun loadHome(
         categories = categories,
         recent = recap.items.sortedByDescending { it.paidOn }.take(3),
         draftsToReview = pending,
+        wallets = try {
+            repository.wallets().filterNot { it.archived }
+        } catch (_: java.io.IOException) {
+            null
+        },
     )
 }
 
@@ -107,7 +117,7 @@ internal fun HomeScreen(
     FormPage {
         HomeHeader(business, onManage)
         MonthlySummary(summary, onRetrySummary, onRecap)
-        ActionRow(stringResource(R.string.wallet_title), accent = RekapColor.Sky, onClick = onWallets)
+        WalletSummary(summary.value as? HomeData, onWallets)
         CategoryComposition(summary)
         DraftsPanel(summary, onDrafts)
         RecentTransactions(summary, onTransactions, onOpenIncome)
@@ -346,6 +356,50 @@ internal fun DataAccountScreen(
             colors = ButtonDefaults.buttonColors(containerColor = RekapColor.DangerSurface, contentColor = RekapColor.Danger),
         ) {
             Text(stringResource(R.string.sign_out))
+        }
+    }
+}
+
+@Composable
+private fun WalletSummary(data: HomeData?, manage: () -> Unit) {
+    SectionHeader(stringResource(R.string.wallet_title), stringResource(R.string.home_manage_wallets), manage)
+    if (data == null) return
+    val wallets = data.wallets
+    if (wallets == null) {
+        Text(stringResource(R.string.shell_summary_error))
+        return
+    }
+    val totals = remember(data) {
+        data.recap.items.groupingBy { it.walletId }.fold(0L) { sum, item -> sum + item.amount }
+    }
+    wallets.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pair.forEach { wallet ->
+                Surface(
+                    onClick = manage,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (wallet.isDefault) MaterialTheme.colorScheme.surfaceContainerHigh
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(wallet.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall)
+                            if (wallet.isDefault) {
+                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
+                                    Text(stringResource(R.string.home_primary_badge), Modifier.padding(7.dp, 4.dp),
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        Text(money(totals[wallet.id] ?: 0L), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.shell_month_total), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }
