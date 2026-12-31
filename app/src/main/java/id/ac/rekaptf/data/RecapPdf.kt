@@ -59,14 +59,15 @@ internal class RecapPdf(context: Context) {
                     canvas.drawLayout(walletLayout, Left, 144f)
                     val tableTop = 144f + walletLayout.height + 14f
                     if (recap.items.isEmpty()) {
-                        canvas.drawText(app.getString(R.string.work_empty_recap), Left, 158f, body)
+                        canvas.drawText(app.getString(R.string.work_empty_recap), Left, tableTop, body)
                     } else {
-                        canvas.drawText(app.getString(R.string.design_income_date), Left, 158f, strong)
-                        canvas.drawText(app.getString(R.string.work_payer_name), PayerX, 158f, strong)
-                        canvas.drawText(app.getString(R.string.work_amount), AmountX - 52f, 158f, strong)
-                        canvas.drawLine(Left, 169f, AmountX, 169f, line)
+                        canvas.drawText(app.getString(R.string.design_income_date), Left, tableTop, strong)
+                        canvas.drawText(app.getString(R.string.work_payer_name), PayerX, tableTop, strong)
+                        canvas.drawText(app.getString(R.string.work_amount), AmountX - 52f, tableTop, strong)
+                        canvas.drawLine(Left, tableTop + 11f, AmountX, tableTop + 11f, line)
                     }
-                    var y = 178f
+                    var y = tableTop + 20f
+                    val rowFloor = if (recap.items.isEmpty()) tableTop + 20f else tableTop + 20f
                     while (index < recap.items.size) {
                         ensureActive()
                         val income = recap.items[index]
