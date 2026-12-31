@@ -445,23 +445,51 @@ private fun isoDate(year: Int, month: Int, day: Int): String? = runCatching {
     if (date.year == year && date.monthValue == month && date.dayOfMonth == day) date.toString() else null
 }.getOrNull()
 
-/**
- * One classifier governs rejection and whole-image eligibility. Transfers must be
- * successful Livin transfers; store receipts need a receipt title or two receipt
- * fields. Standalone QRIS evidence, failed transfers, and unpaid receipts are
- * rejected. A store receipt may list QRIS as its payment method.
- */
+private val qrSuccess = Regex("""(?m)^\s*pembayaran\s+(?:qr(?:is)?\s+)?(?:berhasil|sukses)\b""")
+private val qrTotal = Regex("""^total\s+transaksi\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val qrSource = Regex("""^sumber\s+dana\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val qrReference = Regex("""^(?:no\.?\s*)?referensi\s+qris\b\s*[:\-]?\s*(.*)$""", RegexOption.IGNORE_CASE)
+
+private fun isLivinQr(lower: String): Boolean =
+    (qrBayar.containsMatchIn(lower) || referensiQris.containsMatchIn(lower) || pembayaranQr.containsMatchIn(lower)) &&
+        ("livin" in lower || brandTail.containsMatchIn(lower) ||
+            ("bank mandiri" in lower && "sumber dana" in lower && qrMetadata.containsMatchIn(lower)))
+
+private fun livinQrText(lines: List<String>): String {
+    fun value(label: Regex): String? = lines.mapIndexedNotNull { index, line ->
+        label.matchEntire(line)?.groupValues?.get(1)?.trim()?.ifBlank { lines.getOrNull(index + 1).orEmpty() }
+    }.singleOrNull()
+
+    val amount = value(qrTotal)?.let(::transferCurrencyValue)?.let(::parseWholeRupiah)
+    val date = lines.take(8).mapNotNull { line ->
+        datePattern.find(line)?.takeIf { it.range.first == 0 }?.value?.let(::normalizeEvidenceDate)
+    }.distinct().singleOrNull()
+    val payer = value(qrSource)?.takeIf(payerName::matches)?.takeUnless {
+        it.startsWith("Bank ", true) || it.startsWith("No.", true) || it.startsWith("Referensi", true)
+    }
+    val ref = value(qrReference)?.takeIf { it.length in 6..30 && it.all(Char::isDigit) }
+    return listOfNotNull(
+        "Livin’ by Mandiri", "QR Bayar", "Pembayaran Berhasil",
+        amount?.let { "Nominal: Rp$it" },
+        date?.let { "Tanggal: $it" },
+        payer?.let { "Pengirim: $it" },
+        ref?.let { "Referensi: $it" },
+    ).joinToString("\n")
+}
+
 internal fun classifySupportedEvidence(text: String): SupportedEvidenceKind? {
     if (text.isBlank()) return null
     val lower = text.lowercase(Locale.ROOT)
-    if (failurePattern.containsMatchIn(lower) || unpaidReceipt.containsMatchIn(lower)) return null
-    if (qrBayar.containsMatchIn(lower) || qrMetadata.containsMatchIn(lower) && "livin" in lower) return null
+    if (failurePattern.containsMatchIn(lower) || unpaidReceipt.containsMatchIn(lower) || deliveryNote.containsMatchIn(lower)) return null
     val qrPayment = qrMetadata.containsMatchIn(lower) ||
         pembayaranQr.containsMatchIn(lower) || referensiQris.containsMatchIn(lower)
 
     val lines = lower.lineSequence()
         .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
         .filter(String::isNotBlank).toList()
+    val receiptTitle = lines.take(8).any(storeReceiptTitle::containsMatchIn)
+    if (isLivinQr(lower) && qrSuccess.containsMatchIn(lower)) return SupportedEvidenceKind.LIVIN_QRIS
+    if (isQrPaymentProof(lower, lines, receiptTitle) || isLivinBillPayment(lower, lines)) return null
     val transferLabels = lines.any(transferDetailPattern::containsMatchIn)
     val successfulTransfer = successPattern.containsMatchIn(lower) ||
         (transactionSuccessPattern.containsMatchIn(lower) && transferLabels)
@@ -471,9 +499,47 @@ internal fun classifySupportedEvidence(text: String): SupportedEvidenceKind? {
             lines.any { it.startsWith("metode transfer") })
     if (livinBrand && successfulTransfer && !qrPayment) return SupportedEvidenceKind.LIVIN_TRANSFER
 
-    val receiptTitle = lines.take(8).any(storeReceiptTitle::containsMatchIn)
-    val receiptFields = lines.count(storeReceiptField::containsMatchIn)
-    return if (receiptTitle || (!qrPayment && receiptFields >= 2)) SupportedEvidenceKind.STORE_RECEIPT else null
+    val receiptFields = receiptFieldKinds(lines).size
+    if (!qrPayment && lines.any { footerStamp.containsMatchIn(it) } &&
+        lines.any { receiptTender.containsMatchIn(it) || shopTotal.containsMatchIn(it) || itemHeading.containsMatchIn(it) }
+    ) return SupportedEvidenceKind.STORE_RECEIPT
+    if (!qrPayment && lines.any { registerDate(it) != null } && lines.any { it.startsWith("harga jual") }) return SupportedEvidenceKind.STORE_RECEIPT
+    return if (receiptTitle || (!qrPayment && (receiptFields >= 2 || hasRegisterLayout(lines)))) SupportedEvidenceKind.STORE_RECEIPT else null
+}
+
+private val standaloneQris = Regex("""^\s*qris\s*$""")
+private val qrPaymentStatus = Regex("""\bpembayaran\s+qr(?:is)?\s+(?:berhasil|sukses)\b""")
+private val qrTerminalMetadata = Regex("""\b(?:merchant\s*pan|customer\s*pan|pengakuisisi)\b""")
+
+private fun isQrPaymentProof(lower: String, lines: List<String>, receiptTitle: Boolean): Boolean {
+    if ("livin" in lower && (qrBayar.containsMatchIn(lower) || qrMetadata.containsMatchIn(lower) ||
+            pembayaranQr.containsMatchIn(lower) || referensiQris.containsMatchIn(lower))
+    ) return true
+
+    val heading = lines.firstOrNull().orEmpty()
+    if (standaloneQris.matches(lower) || qrBayar.containsMatchIn(heading) ||
+        (!receiptTitle && standaloneQris.matches(heading))
+    ) return true
+
+    // QRIS as a payment method in a receipt is not standalone QR evidence.
+    return !receiptTitle && (qrTerminalMetadata.containsMatchIn(lower) || qrPaymentStatus.containsMatchIn(lower))
+}
+
+private fun isLivinBillPayment(lower: String, lines: List<String>): Boolean =
+    ("livin" in lower || brandTail.containsMatchIn(lines.take(5).joinToString(" "))) &&
+        lines.take(8).any(livinBillHeading::matches) &&
+        lines.any { it.startsWith("penyedia jasa") } && lines.any { it.startsWith("detail pembayaran") }
+
+internal fun isClearlyUnsupportedEvidence(text: String): Boolean {
+    val lower = text.lowercase(Locale.ROOT)
+    val lines = lower.lineSequence()
+        .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
+        .filter(String::isNotBlank).toList()
+    if (failurePattern.containsMatchIn(lower) || unpaidReceipt.containsMatchIn(lower) || deliveryNote.containsMatchIn(lower)) return true
+    if (isLivinQr(lower) && (qrSuccess.containsMatchIn(lower) ||
+            ("sumber dana" in lower && "total transaksi" in lower))) return false
+    return isQrPaymentProof(lower, lines, lines.take(8).any(storeReceiptTitle::containsMatchIn)) ||
+        isLivinBillPayment(lower, lines)
 }
 
 internal fun isSupportedEvidence(text: String): Boolean = classifySupportedEvidence(text) != null
@@ -502,6 +568,6 @@ internal fun needsEvidenceChoice(raw: String): Boolean = raw.none(Char::isLetter
 
 internal fun kindHasFeeWithoutPrincipal(raw: String): Boolean {
     val lines = raw.lineSequence().map(String::trim)
-    return lines.any { it.startsWith("biaya", true) || it.startsWith("fee", true) } &&
+    return lines.any(transferFeeLabel::containsMatchIn) &&
         lines.none(principalLabel::matches)
 }
