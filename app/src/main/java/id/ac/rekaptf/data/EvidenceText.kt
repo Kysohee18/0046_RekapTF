@@ -303,7 +303,7 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
     }
 
     val amount = when {
-        principal.isNotEmpty() -> principal.singleOrNull()
+        hasPrincipalLabel -> principal.singleOrNull()
         hasFees -> null
         else -> (totals + standalones).singleOrNull()
     }
@@ -326,6 +326,13 @@ internal data class EvidenceFields(
     val payerName: String = "",
     val reference: String = "",
 ) {
+    fun fillFromDetail(detail: EvidenceFields): EvidenceFields = copy(
+        amount = amount ?: detail.amount,
+        paidOn = paidOn.ifBlank { detail.paidOn },
+        payerName = payerName.ifBlank { detail.payerName },
+        reference = reference.ifBlank { detail.reference },
+    )
+
     val complete: Boolean get() = amount != null && amount > 0 && paidOn.isNotEmpty()
     val hasPrimaryField: Boolean get() = (amount != null && amount > 0) || paidOn.isNotEmpty()
 }
@@ -372,13 +379,14 @@ private fun toIsoEvidenceDate(value: String): String? {
 
 internal fun normalizeEvidenceDate(value: String): String? = toIsoEvidenceDate(value)
 
-internal enum class SupportedEvidenceKind { LIVIN_TRANSFER, STORE_RECEIPT }
+internal enum class SupportedEvidenceKind { LIVIN_TRANSFER, LIVIN_QRIS, STORE_RECEIPT }
 
 internal fun canonicalMappedEvidenceText(text: String): String {
     val lines = text.take(32_768).lineSequence()
         .map { it.replace('\u00a0', ' ').replace('\u202f', ' ').trim() }
         .filter(String::isNotBlank).toList()
     val kind = classifySupportedEvidence(text) ?: throw EvidenceTextError(unsupported = true)
+    if (kind == SupportedEvidenceKind.LIVIN_QRIS) return livinQrText(lines)
     val amounts = linkedSetOf<Long>()
     val dates = linkedSetOf<String>()
     for ((index, line) in lines.withIndex()) {
