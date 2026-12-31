@@ -123,6 +123,34 @@ private fun receiptFieldKinds(lines: List<String>): Set<String> =
         .map { if (it == "sub total") "subtotal" else if (it == "kembalian") "kembali" else it }
         .toSet()
 
+// Register headers print dd.MM.yy-HH:mm followed by terminal metadata.
+private val dateSpacing = Regex("""(?<=\d)([-/])\s+(?=\d{4}\b)""")
+private val registerStamp = Regex(
+    """^(\d{2})[. ](\d{2})[. ](\d{2})\s*-\s*(?:[01]\d|2[0-3]):[0-5]\d(?:/|\s|$)""",
+)
+private val deliveryNote = Regex("""(?im)^\s*surat\s+jalan\s*$""")
+private val receiptTotalRow = Regex("""(?i)^total\s*[:=]?\s*(?:rp\.?\s*)?(?:\d|$)""")
+private val receiptTender = Regex("""(?i)^(?:non\s+)?tunai\b|^kembali(?:an)?\b|^ppn\b""")
+
+private fun registerDate(line: String): String? {
+    val (day, month, year) = registerStamp.find(line)?.destructured ?: return null
+    return isoDate(2000 + year.toInt(), month.toInt(), day.toInt())
+}
+
+private val itemTotal = Regex("""^total\s+item\s+\d+\s+(.+)$""", RegexOption.IGNORE_CASE)
+private val discountRow = Regex("""^(?:total\s+)?(?:disc|diskon|voucher|potongan)\b""", RegexOption.IGNORE_CASE)
+private val receiptAmountLabel = Regex("""^(?:grand\s+total|total(?:\s+(?:bayar|belanja|pembayaran|item\s+\d+))?|jumlah\s+bayar)\s*[:=]?$""", RegexOption.IGNORE_CASE)
+
+internal fun isReceiptAmountLabel(text: String) = receiptAmountLabel.matches(text)
+internal fun isReceiptAmountValue(text: String) = receiptValue(text) != null
+
+private fun hasRegisterLayout(lines: List<String>): Boolean =
+    lines.any(receiptTotalRow::containsMatchIn) && lines.any(receiptTender::containsMatchIn) &&
+        lines.any { registerDate(it) != null }
+
+private fun storeReceiptText(rawLines: List<String>): String {
+    val lines = rawLines.map(::normalizeReceiptRow)
+    val itemTotals = linkedSetOf<Long>()
     val payable = linkedSetOf<Long>()
     val totals = linkedSetOf<Long>()
     val labeledDates = linkedSetOf<String>()
@@ -130,13 +158,13 @@ private fun receiptFieldKinds(lines: List<String>): Set<String> =
     var hasPayableLabel = false
     for ((index, line) in lines.withIndex()) {
         val next = lines.getOrNull(index + 1).orEmpty()
+        itemTotal.matchEntire(line)?.groupValues?.get(1)?.let(::receiptValue)?.let(itemTotals::add)
         val payableValue = payableLabel.matchEntire(line)?.groupValues?.get(1)
         val totalValue = payableValue ?: storeTotalLabel.matchEntire(line)?.groupValues?.get(1)
         if (payableValue != null) hasPayableLabel = true
         if (totalValue != null) {
             val value = totalValue.trim().ifBlank { next }
-            val parsed = receiptRupiah.matchEntire(value)?.groupValues?.drop(1)?.firstOrNull(String::isNotEmpty)
-                ?.filter(Char::isDigit)?.toLongOrNull()?.takeIf { it > 0 }
+            val parsed = receiptValue(value)
             parsed?.let { if (payableValue != null) payable.add(it) else totals.add(it) }
         }
 
@@ -148,8 +176,13 @@ private fun receiptFieldKinds(lines: List<String>): Set<String> =
         if (labeled != null) {
             datePattern.find(labeled.ifBlank { next })?.takeIf { it.range.first == 0 }
                 ?.value?.let(labeledDates::add)
-        } else if (index < 8) {
-            datePattern.find(line)?.takeIf { it.range.first == 0 }?.value?.let(headerDates::add)
+        } else {
+            footerStamp.find(line)?.groupValues?.get(1)?.let(labeledDates::add)
+            registerDate(line)?.let(headerDates::add)
+            if (index < 8) {
+                datePattern.find(line)?.takeIf { it.range.first == 0 }?.value
+                    ?.let(headerDates::add)
+            }
         }
     }
 
