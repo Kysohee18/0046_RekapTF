@@ -232,13 +232,14 @@ internal class EvidenceReader(context: Context) {
         val matches = mutableListOf<Rect>()
         val plainTotals = mutableListOf<Rect>()
         for (block in text.textBlocks) for ((index, line) in block.lines.withIndex()) {
+            if (principalOnly && !isPrincipalRow(line.text)) continue
             val explicit = labels.containsMatchIn(line.text)
             val plainTotal = field == "amount" && plainTotalPattern.matches(line.text)
             if (!explicit && !plainTotal) continue
             val box = Rect(line.boundingBox ?: continue)
             // OCR often separates the right-aligned amount from its label.
             val pad = box.height().coerceAtLeast(8)
-            if (line.text.none(Char::isDigit)) {
+            if (!principalOnly && line.text.none(Char::isDigit)) {
                 block.lines.getOrNull(index + 1)?.boundingBox?.takeIf { it.top - box.bottom < pad }
                     ?.let { box.union(it) }
             }
@@ -362,7 +363,7 @@ internal class EvidenceReader(context: Context) {
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         } catch (_: Exception) {
             image.recycle()
-            continuation.resumeWith(Result.failure(EvidenceError(R.string.evidence_ocr_error)))
+            continuation.resumeWith(Result.failure(EvidenceError(R.string.evidence_ai_required)))
             return@suspendCancellableCoroutine
         }
         try {
@@ -373,7 +374,7 @@ internal class EvidenceReader(context: Context) {
                     val result = if (task.isSuccessful) {
                         Result.success(task.result)
                     } else {
-                        Result.failure(EvidenceError(R.string.evidence_ocr_error))
+                        Result.failure(EvidenceError(R.string.evidence_ai_required))
                     }
                     continuation.resumeWith(result)
                 }
@@ -382,7 +383,7 @@ internal class EvidenceReader(context: Context) {
             recognizer.close()
             image.recycle()
             if (continuation.isActive) {
-                continuation.resumeWith(Result.failure(EvidenceError(R.string.evidence_ocr_error)))
+                continuation.resumeWith(Result.failure(EvidenceError(R.string.evidence_ai_required)))
             }
         }
     }
