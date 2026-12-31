@@ -67,23 +67,10 @@ internal class EvidenceReader(context: Context) {
                     else -> combineScans(first, second)
                 }
             }
-        } ?: throw EvidenceError(R.string.evidence_no_text)
-
-        val fields = recognised.fields
-        if (fields.complete) return repository.extractStructured(fields)
-        if (!fields.hasPrimaryField && !hasMappedEvidenceFields(recognised.text.text) &&
-            fields.reference.isBlank() && fields.payerName.isBlank()
-        ) {
-            return extractImage(uri, repository)
         }
-        val resolved = withContext(Dispatchers.IO) {
-            fillMissingFields(uri, fields, repository, recognised.kind, recognised.text, recognised.sample)
-        }
-        if (resolved.hasPrimaryField) return repository.extractStructured(resolved)
-        throw EvidenceError(R.string.evidence_ocr_error)
     }
 
-    // Called after explicit approval on empty OCR, or for supported evidence with no field map.
+    // Called only after the user approves a full-image upload.
     suspend fun extractImage(uri: Uri, repository: RekapRepository): Income {
         val upload = withContext(Dispatchers.IO) {
             val bounds = imageBounds(uri)
@@ -109,6 +96,23 @@ internal class EvidenceReader(context: Context) {
         val fields: EvidenceFields,
         val kind: SupportedEvidenceKind,
     )
+
+    private fun combineScans(first: LocalText, detail: LocalText): LocalText {
+        val merged = first.fields.fillFromDetail(detail.fields)
+        if (first.kind != SupportedEvidenceKind.LIVIN_TRANSFER) return detail.copy(fields = merged)
+
+        // A scan that missed the fee row may have mistaken the gross total for the principal.
+        val firstHasPrincipal = first.text.text.lineSequence().any(::isPrincipalRow)
+        val source = when {
+            firstHasPrincipal && first.fields.amount != null -> first
+            detail.text.text.lineSequence().any(::isPrincipalRow) -> detail
+            firstHasPrincipal -> first
+            kindHasFeeWithoutPrincipal(detail.text.text) -> detail
+            kindHasFeeWithoutPrincipal(first.text.text) -> first
+            else -> return detail.copy(fields = merged)
+        }
+        return source.copy(fields = merged.copy(amount = source.fields.amount))
+    }
 
     private suspend fun scan(uri: Uri, sample: Int): LocalText? {
         val result = recognize(decode(uri, sample))
