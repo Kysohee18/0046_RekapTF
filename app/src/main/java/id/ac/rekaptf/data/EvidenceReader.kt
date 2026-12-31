@@ -131,6 +131,40 @@ internal class EvidenceReader(context: Context) {
         return LocalText(result, sample, parseEvidenceFields(relevant), kind)
     }
 
+    private fun amountRows(text: Text, kind: SupportedEvidenceKind): String {
+        val receipt = kind == SupportedEvidenceKind.STORE_RECEIPT
+        val lines = text.textBlocks.flatMap { it.lines }
+        val amounts = lines.filter {
+            val value = it.text.trim()
+            if (receipt) isReceiptAmountValue(value) else transferCurrencyValue(value) != null
+        }
+        if (amounts.isEmpty()) return text.text.take(32_768)
+        val paired = mutableMapOf<Text.Line, Text.Line>()
+        for (label in lines) {
+            val name = if (receipt) normalizeReceiptRow(label.text) else label.text.trim()
+            val eligible = if (receipt) isReceiptAmountLabel(name) else isTransferAmountRowLabel(name)
+            if (!eligible) continue
+            val box = label.boundingBox ?: continue
+            val value = amounts.singleOrNull { amount ->
+                val other = amount.boundingBox ?: return@singleOrNull false
+                other.left >= box.right &&
+                    minOf(box.bottom, other.bottom) - maxOf(box.top, other.top) >=
+                    maxOf(1, minOf(box.height(), other.height()) / 2)
+            } ?: continue
+            paired[label] = value
+        }
+        if (paired.isEmpty()) return text.text.take(32_768)
+        val unique = paired.values.groupingBy { it }.eachCount()
+        return lines.mapNotNull { line ->
+            val value = paired[line]
+            when {
+                value != null && unique[value] == 1 -> "${line.text} ${value.text}"
+                unique[line] == 1 -> null
+                else -> line.text
+            }
+        }.joinToString("\n").take(32_768)
+    }
+
     private suspend fun fillMissingFields(
         uri: Uri,
         fields: EvidenceFields,
@@ -160,7 +194,7 @@ internal class EvidenceReader(context: Context) {
         kind: SupportedEvidenceKind,
     ): Any? {
         return try {
-            val crop = cropField(uri, sample, text, field) ?: return null
+            val crop = cropField(uri, sample, text, field, kind) ?: return null
             repositoryField(repository, crop, field, kind)
         } catch (error: CancellationException) {
             throw error
@@ -177,16 +211,18 @@ internal class EvidenceReader(context: Context) {
         field: String,
         kind: SupportedEvidenceKind,
     ): Any? {
-        val context = if (kind == SupportedEvidenceKind.STORE_RECEIPT) {
-            "Struk belanja"
-        } else {
-            "Bukti transfer Livin’"
+        val context = when (kind) {
+            SupportedEvidenceKind.STORE_RECEIPT -> "Struk belanja"
+            SupportedEvidenceKind.LIVIN_TRANSFER -> "Bukti transfer Livin’"
+            SupportedEvidenceKind.LIVIN_QRIS -> "Pembayaran QRIS Livin’ berhasil"
         }
         val response = repository.extractField(crop, "image/png", field, context)
         return recoveredValue(field, response.optString("field"), response.opt("value"))
     }
 
-    private fun cropField(uri: Uri, sample: Int, text: Text, field: String): ByteArray? {
+    private fun cropField(uri: Uri, sample: Int, text: Text, field: String, kind: SupportedEvidenceKind): ByteArray? {
+        val principalOnly = kind == SupportedEvidenceKind.LIVIN_TRANSFER && field == "amount" &&
+            text.textBlocks.any { block -> block.lines.any { isPrincipalRow(it.text) } }
         val labels = if (field == "amount") {
             Regex("""(?i)\b(?:nominal(?:\s+transfer)?|jumlah(?:\s+(?:transfer|bayar))?|grand\s+total|total\s+(?:bayar|pembayaran|belanja|transfer|transaksi))\b""")
         } else {
