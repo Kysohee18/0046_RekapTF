@@ -148,7 +148,7 @@
     <string name="shell_summary_error">Ringkasan pemasukan gagal dimuat.</string>
     <string name="shell_add_income">Tambah pemasukan</string>
     <string name="shell_add_income_evidence">Unggah bukti</string>
-    <string name="shell_add_income_evidence_body">Pilih foto atau tangkapan layar struk atau bukti transfer Livin’.</string>
+    <string name="shell_add_income_evidence_body">Pilih struk atau bukti transfer Livin’.</string>
     <string name="shell_add_income_manual">Catat manual</string>
     <string name="shell_add_income_manual_body">Isi nominal, tanggal, dan kategori sendiri.</string>
 
@@ -204,12 +204,12 @@
     <string name="evidence_unreadable_reselect">Pilih ulang dari galeri</string>
     <string name="evidence_unreadable_back">Kembali ke daftar bukti</string>
     <string name="evidence_local_note">Gambar tetap di perangkat</string>
-    <string name="evidence_pick_hint">Satu bukti untuk satu draf. Gambar tidak diunggah ke server.</string>
+    <string name="evidence_pick_hint">Pilih satu gambar JPG atau PNG.</string>
     <!-- Draf dan formulir L08, L12 -->
     <string name="form_section_amount">Nominal dan tanggal</string>
     <string name="form_section_links">Pelanggan dan kategori</string>
     <string name="form_section_note">Catatan tambahan</string>
-    <string name="draft_review_hint">Periksa nominal dan tanggal sebelum konfirmasi. Draf belum masuk rekap.</string>
+    <string name="draft_review_hint">Periksa nominal dan tanggal sebelum konfirmasi.</string>
     <string name="form_unsaved_hint">Perubahan belum disimpan</string>
     <!-- Rekap L13, L14, L20, L21 -->
     <string name="recap_period">Periode</string>
