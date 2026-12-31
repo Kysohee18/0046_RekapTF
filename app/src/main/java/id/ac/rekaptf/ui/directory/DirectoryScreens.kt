@@ -176,6 +176,7 @@ internal fun DirectoryEditorRoute(
     FormPage {
         ScreenBar(
             onBack = requestBack,
+            unsavedChanges = dirty.value,
             enabled = state.completed == null && (!state.busy || (!creating && state.entry == null)),
         ) {
             Text(
