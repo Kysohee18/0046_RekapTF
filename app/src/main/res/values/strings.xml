@@ -295,6 +295,7 @@
     <string name="recap_pdf_export">Ekspor PDF</string>
     <string name="recap_pdf_saved">PDF berhasil disimpan.</string>
     <string name="recap_pdf_title">RekapTF | Rekap pemasukan</string>
+    <string name="recap_pdf_wallet">Dompet: %1$s</string>
     <string name="recap_pdf_total">Total pemasukan: %1$s</string>
     <string name="recap_pdf_page">Halaman %1$d</string>
     <string name="recap_pdf_open">Buka PDF rekap</string>
@@ -313,8 +314,8 @@
     <string name="work_evidence">Unggah bukti</string>
     <string name="evidence_type_receipt">Struk belanja</string>
     <string name="evidence_type_transfer">Transfer Livin’</string>
-    <string name="evidence_gallery_title">Pilih bukti pemasukan</string>
-    <string name="evidence_gallery_limit">Pilih hingga %1$d gambar. Periksa hasilnya sebelum mengonfirmasi pemasukan.</string>
+    <string name="evidence_gallery_title">Struk atau transfer Livin’</string>
+    <string name="evidence_gallery_limit">Maksimal %1$d gambar JPG atau PNG. Satu bukti per gambar.</string>
     <string name="evidence_selection_count">%1$d dari %2$d gambar dipilih</string>
     <string name="evidence_selection_full">Batas pilihan tercapai. Pilih ulang untuk mengganti gambar.</string>
     <string name="evidence_results_title">Hasil pembacaan</string>
@@ -391,7 +392,7 @@
     <string name="evidence_size_error">Gambar terlalu besar untuk diproses. Pilih JPG atau PNG yang lebih kecil dari 4 MB.</string>
     <string name="evidence_format_error">Pilih gambar JPG atau PNG.</string>
     <string name="evidence_ocr_error">Teks bukti tidak terbaca. Pilih gambar yang lebih jelas.</string>
-    <string name="evidence_unsupported_error">Pilih bukti transfer Livin’ yang berhasil, struk, atau nota dengan total yang terlihat.</string>
+    <string name="evidence_unsupported_error">Pilih struk atau bukti transfer Livin’ yang berhasil.</string>
     <string name="snapshot_size_error">Ukuran snapshot melebihi 4 MB. Simpan rentang rekap yang lebih pendek.</string>
     <string name="snapshot_write_error">Snapshot gagal ditulis. Pilih tujuan lain dan coba lagi.</string>
     <string name="snapshot_read_error">Snapshot gagal dibuka. Pilih berkas ulang.</string>
