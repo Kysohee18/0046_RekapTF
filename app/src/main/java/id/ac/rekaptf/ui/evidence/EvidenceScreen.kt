@@ -169,7 +169,7 @@ internal fun EvidenceRoute(
             stringResource(
                 when {
                     unsupported -> R.string.evidence_unsupported_title
-                    unreadable || noText -> R.string.evidence_unreadable_title
+                    unreadable || needsAi -> R.string.evidence_unreadable_title
                     state.busy -> R.string.work_evidence
                     batchState.started && !batchState.busy -> R.string.evidence_results_title
                     batchState.busy -> R.string.design_evidence_processing
@@ -197,8 +197,8 @@ internal fun EvidenceRoute(
                 onBatchDrafts = onBatchDrafts,
                 onOpenDraft = onOpenDraft,
             )
-            noText && chosen != null -> {
-                EvidenceAiAction { kind ->
+            needsAi && chosen != null -> {
+                EvidenceAiAction(knownKind = state.error?.evidenceKind) { kind ->
                     readingKind = kind
                     model.act(R.string.evidence_ai_failed) {
                         WorkOutcome.Draft(reader.extractImage(Uri.parse(chosen), repository).id)
@@ -326,20 +326,6 @@ internal fun ManualRecoveryAction(onManual: () -> Unit) {
 
 @Composable
 private fun EvidenceChooser(local: Boolean, onPick: () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
-        verticalArrangement = Arrangement.spacedBy(RekapSpacing.Small),
-    ) {
-        for (label in listOf(R.string.evidence_type_receipt, R.string.evidence_type_transfer)) {
-            Surface(shape = RekapShape.Badge, color = RekapColor.InfoSurface, contentColor = RekapColor.Ink) {
-                Text(
-                    stringResource(label),
-                    Modifier.padding(horizontal = RekapSpacing.Tight, vertical = RekapSpacing.Small),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
     Surface(Modifier.fillMaxWidth(), shape = RekapShape.Hero, color = RekapColor.Surface) {
         Column(
             Modifier.padding(horizontal = RekapSpacing.Card, vertical = RekapSpacing.Section),
@@ -359,9 +345,6 @@ private fun EvidenceChooser(local: Boolean, onPick: () -> Unit) {
     }
     if (local) {
         InfoPanel(stringResource(R.string.design_evidence_local_title), stringResource(R.string.design_evidence_local_body))
-    }
-    PrimaryAction(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.evidence_batch_process))
     }
 }
 
