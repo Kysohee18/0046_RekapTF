@@ -18,7 +18,7 @@ import id.ac.rekaptf.data.validField
 import id.ac.rekaptf.ui.components.*
 
 @Composable
-private fun Wallet.caption(): String = when {
+internal fun Wallet.caption(): String = when {
     archived -> stringResource(R.string.wallet_archived_name, name)
     isDefault -> stringResource(R.string.wallet_main_name, name)
     else -> name
@@ -30,7 +30,9 @@ internal fun WalletChoice(
 ) {
     val options = if (all) listOf(Wallet("", stringResource(R.string.wallet_all))) + wallets else wallets
     val title = options.firstOrNull { it.id == selected }?.caption() ?: stringResource(R.string.wallet_invalid)
-    ChoiceField(stringResource(R.string.wallet_label), title, options, enabled, { it.caption() }) { onSelect(it.id) }
+    ChoiceField(stringResource(R.string.wallet_label), title, options, enabled, { it.caption() }) {
+        onSelect(it.id)
+    }
 }
 
 private data class WalletList(val items: List<Wallet>)
@@ -87,7 +89,14 @@ internal fun WalletEditorRoute(
     WorkOutcomeEffect(model) { onBack() }
     BackHandler(enabled = state.busy) {}
     FormPage {
-        ScreenBar(onBack, enabled = !state.busy)
+        val wallets = (state.value as? WalletList)?.items
+        val current = wallets?.firstOrNull { it.id == id } ?: Wallet("", "")
+        val nameState = if (wallets != null) rememberSaveable(id) { mutableStateOf(current.name) } else null
+        val noteState = if (wallets != null) rememberSaveable(id) { mutableStateOf(current.note) } else null
+        ScreenBar(
+            onBack, enabled = !state.busy,
+            unsavedChanges = wallets != null && (nameState?.value != current.name || noteState?.value != current.note),
+        )
         PageTitle(stringResource(if (id == null) R.string.wallet_new else R.string.wallet_edit))
         WorkFeedback(state, retry = if (state.value == null) load else null)
         val list = (state.value as? WalletList)?.items ?: return@FormPage
