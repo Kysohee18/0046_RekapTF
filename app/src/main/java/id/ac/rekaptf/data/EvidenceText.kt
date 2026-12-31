@@ -263,10 +263,11 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
         if (feeOrBalanceLabel.containsMatchIn(previous) && currency.matches(line)) continue
 
         val principalValue = principalLabel.matchEntire(line)?.groupValues?.get(1)
+        hasPrincipalLabel = hasPrincipalLabel || principalValue != null
         val totalValue = totalLabel.matchEntire(line)?.groupValues?.get(1)
         when {
-            principalValue != null -> receiptAmount(principalValue.trim().ifBlank { next })?.let(principal::add)
-            totalValue != null -> receiptAmount(totalValue.trim().ifBlank { next })?.let(totals::add)
+            principalValue != null -> transferAmount(principalValue.trim().ifBlank { next })?.let(principal::add)
+            totalValue != null -> transferAmount(totalValue.trim().ifBlank { next })?.let(totals::add)
             currency.matches(line) && !totalLabel.matches(previous) && !principalLabel.matches(previous) ->
                 receiptAmount(line)?.let(standalones::add)
         }
@@ -279,7 +280,9 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
         val date = dateLine?.let { datePattern.find(it)?.value }
         val explicitDate = dateLine?.let { dateLabel.matchEntire(it)?.groupValues?.get(1) }
         when {
-            date != null && (metadataReference != null || headerTime.containsMatchIn(line)) -> datedHeader += date
+            date != null && index < 8 && datePattern.find(line)?.range?.first == 0 &&
+                (metadataReference != null || headerTime.containsMatchIn(line) ||
+                    lowerLines.take(index).takeLast(3).any(successPattern::containsMatchIn)) -> datedHeader += date
             explicitDate != null -> {
                 val value = if (explicitDate.isBlank()) datePattern.matchEntire(next) else datePattern.find(explicitDate)
                 value?.value?.let(labeledDates::add)
@@ -294,7 +297,7 @@ internal fun relevantEvidenceText(text: String, onMarkers: (EvidenceMarkers) -> 
         labeled(payerLabel, payerName)?.takeUnless { name ->
             val key = name.lowercase(Locale.ROOT)
             key == "ke" || listOf("rekening", "bank", "mandiri", "livin", "tujuan", "penerima", "nomor",
-                "referensi", "jumlah", "nominal", "tanggal", "transfer", "ke ", "email", "telepon").any(key::startsWith)
+                "referensi", "jumlah", "nominal", "tanggal", "transfer", "ke ", "email", "telepon", "sesama bank").any(key::startsWith)
         }?.let(payers::add)
         labeled(referenceLabel, reference)?.let(references::add)
     }
