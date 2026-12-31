@@ -81,7 +81,7 @@ internal class EvidenceBatchViewModel : ViewModel() {
                             R.string.evidence_no_text, R.string.evidence_ai_required -> BatchResult.NoText
                             R.string.evidence_unsupported_error -> BatchResult.Unsupported
                             else -> BatchResult.Unreadable
-                        })
+                        }, evidenceKind = error.knownKind)
                     } catch (error: ApiError) {
                         // A rejected image has no draft. Do not retry an ambiguous write automatically.
                         if (error.status in setOf(400, 413, 415, 422, 502, 503)) {
@@ -106,10 +106,10 @@ internal class EvidenceBatchViewModel : ViewModel() {
         if (mutable.value.busy) mutable.value = mutable.value.copy(stopping = true)
     }
 
-    private fun mark(index: Int, result: BatchResult, draftId: String? = null) {
+    private fun mark(index: Int, result: BatchResult, draftId: String? = null, evidenceKind: SupportedEvidenceKind? = null) {
         val current = mutable.value
         val items = current.items.toMutableList()
-        items[index] = items[index].copy(result = result, draftId = draftId ?: items[index].draftId)
+        items[index] = items[index].copy(result = result, draftId = draftId ?: items[index].draftId, evidenceKind = evidenceKind)
         mutable.value = current.copy(items = items)
     }
 }
