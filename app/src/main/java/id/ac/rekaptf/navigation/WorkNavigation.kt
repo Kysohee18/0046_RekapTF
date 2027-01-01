@@ -1,24 +1,24 @@
 package id.ac.rekaptf.navigation
 
 import android.net.Uri
-import id.ac.rekaptf.ui.wallet.WalletRoute
-import id.ac.rekaptf.ui.wallet.WalletEditorRoute
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import id.ac.rekaptf.ui.account.AccountViewModel
-import id.ac.rekaptf.ui.evidence.EvidenceRoute
-import id.ac.rekaptf.ui.income.IncomeEditorRoute
-import id.ac.rekaptf.ui.income.IncomeListRoute
-import id.ac.rekaptf.ui.income.LocalWorkAccountHeader
-import id.ac.rekaptf.ui.income.WorkAccountHeader
-import id.ac.rekaptf.ui.recap.RecapRoute
-import id.ac.rekaptf.ui.recap.SavedRecapEditorRoute
-import id.ac.rekaptf.ui.recap.SavedRecapListRoute
-import id.ac.rekaptf.ui.recap.SnapshotRoute
+import id.ac.rekaptf.view.evidence.EvidenceRoute
+import id.ac.rekaptf.view.income.IncomeEditorRoute
+import id.ac.rekaptf.view.income.IncomeListRoute
+import id.ac.rekaptf.view.income.LocalWorkAccountHeader
+import id.ac.rekaptf.view.income.WorkAccountHeader
+import id.ac.rekaptf.view.recap.RecapRoute
+import id.ac.rekaptf.view.recap.SavedRecapEditorRoute
+import id.ac.rekaptf.view.recap.SavedRecapListRoute
+import id.ac.rekaptf.view.recap.SnapshotRoute
+import id.ac.rekaptf.view.wallet.WalletEditorRoute
+import id.ac.rekaptf.view.wallet.WalletRoute
+import id.ac.rekaptf.viewmodel.AccountViewModel
 
 internal const val WalletsPath = "wallets"
 internal const val EvidencePath = "evidence"
