@@ -1,5 +1,18 @@
 # Sprint Backlog RekapTF — Desember 2026
 
+## RTF-D41 — Penataan package MVVM
+
+**Prioritas tinggi · Sprint berikutnya · Belum dimulai** · [Branch refactor/mvvm](https://github.com/Kysohee18/0046_RekapTF/tree/refactor/mvvm) · Acuan v0.1.0-rc3 dan SRS v0.17.
+
+RekapTF sudah memakai MVVM dan Repository. Pindahkan package secara bertahap tanpa mengubah tampilan, aturan bisnis, applicationId, rute, kontrak API, atau backend.
+
+- [ ] Petakan dependensi dan catat hasil build awal. Pisahkan modeldata, repository, service, dan OCR.
+- [ ] Tata view per fitur, viewmodel, ui.theme, dan navigation. Perbarui import serta referensi pengujian.
+- [ ] Jalankan unit test dan build debug serta release R8. Uji login, navigasi, OCR, dompet, transaksi dan PDF di HP.
+- [ ] Lampirkan hasil regresi dan tinjauan sebelum merge. Pertahankan tag RC3 untuk pemulihan.
+
+## Konteks sprint Desember
+
 Periode 1–31 Desember 2026 (WIB). Status awal dicatat pada 30 November 2026. Rencana OCR dan status backend diperbarui pada 2 Desember 2026.
 
 [Indeks progres mingguan](reports/sprints/README.md) · [Progres harian](reports/progress/PROGRESS_DAILY.md)
