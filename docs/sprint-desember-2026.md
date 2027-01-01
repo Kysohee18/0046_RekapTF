@@ -2,14 +2,23 @@
 
 ## RTF-D41 — Penataan package MVVM
 
-**Prioritas tinggi · Sprint berikutnya · Belum dimulai** · [Branch refactor/mvvm](https://github.com/Kysohee18/0046_RekapTF/tree/refactor/mvvm) · Acuan v0.1.0-rc3 dan SRS v0.17.
+**Prioritas tinggi · Migrasi selesai · QA perangkat parsial** · [Branch refactor/mvvm](https://github.com/Kysohee18/0046_RekapTF/tree/refactor/mvvm) · Acuan v0.1.0-rc3 dan SRS v0.17.
 
 RekapTF sudah memakai MVVM dan Repository. Pindahkan package secara bertahap tanpa mengubah tampilan, aturan bisnis, applicationId, rute, kontrak API, atau backend.
 
-- [ ] Petakan dependensi dan catat hasil build awal. Pisahkan modeldata, repository, service, dan OCR.
-- [ ] Tata view per fitur, viewmodel, ui.theme, dan navigation. Perbarui import serta referensi pengujian.
-- [ ] Jalankan unit test dan build debug serta release R8. Uji login, navigasi, OCR, dompet, transaksi dan PDF di HP.
+- [x] Petakan dependensi dan catat hasil build awal. Pisahkan modeldata, repository, service, dan OCR.
+- [x] Tata view per fitur, viewmodel, ui.theme, dan navigation. Perbarui import serta referensi pengujian.
+- [x] Jalankan unit test dan build debug serta release R8.
+- [ ] Uji login, navigasi, OCR, dompet, transaksi dan PDF di HP.
 - [ ] Lampirkan hasil regresi dan tinjauan sebelum merge. Pertahankan tag RC3 untuk pemulihan.
+
+### Hasil verifikasi lokal D41
+
+Sebelum dan sesudah migrasi, build debug dan release R8 berhasil. Seluruh 49 unit test debug lulus (34 OCR, 11 dompet dan rekap, 4 akun Google). Kompilasi pertama setelah pemindahan menemukan referensi package lama. Referensi sudah diperbaiki. Peringatan anotasi Kotlin dan API Compose masih ada.
+
+Pemeriksaan struktur mencakup 41 file Kotlin asal. Directory dan RecapExportViewModel kini memiliki file tersendiri. Isi fungsi tetap sama setelah penyesuaian nama package. APK debug Azure staging memakai sertifikat yang sama dengan RC3. Pengujian perangkat dilakukan pada APK debug migrasi. QA akhir masih terbuka.
+
+Untuk membuka kode main sebelum migrasi, klik dua kali [Kembali-ke-main.cmd](../scripts/Kembali-ke-main.cmd) di Windows dan pilih Yes. Buka folder yang muncul melalui Android Studio. Skrip membuka worktree terpisah pada commit `8432e551de67c0f112eec1e029aaa33ca2871a2e` tanpa mengganti branch, menghapus perubahan, atau memasang APK. Main ini mendahului perubahan Beranda RC2 dan RC3. Acuan migrasi adalah `7b7644d` dengan kode aplikasi RC3.
 
 ## Konteks sprint Desember
 
@@ -100,3 +109,11 @@ Ringkasan harian dan mingguan berada pada [log progres harian](reports/progress/
 | 31 Des | Versi artefak penyerahan, hasil aktual, dan pekerjaan tersisa. |
 
 Catat tanggal aktual, ID Issue, perubahan, status, hasil uji, dan hash commit atau PR setelah ada bukti. Jika rubrik mata kuliah mensyaratkan pembaruan README mingguan atau jumlah commit tertentu, penuhi melalui perubahan kerja yang nyata dan jangan membuat histori sintetis.
+
+## QA RTF-D41 MVVM (2027-01-01) dan rilis Android 0.1.1
+
+Builder menguji APK debug di Android 13 selama 13 menit. Azure staging merespons HTTP 200. Validasi nama dompet kosong, riwayat dompet utama dan dialog perubahan belum disimpan berhasil. Tidak ada kegagalan fungsional yang dilaporkan pada skenario yang selesai. Mayoritas skenario lanjutan belum diuji. Pengukuran debug mencatat 8,47% frame tersendat dan P95 69 ms. Target 60 FPS belum terbukti.
+
+Pengujian sebelumnya memeriksa login dua akun, navigasi, penolakan nominal nol, tanggal kosong, filter rekap, pemulihan OCR dan snapshot. PDF sesuai layar termasuk nama dompet, periode, jumlah, total dan baris transaksi. Pembukaan eksternal belum terkonfirmasi meskipun Android mencantumkan Google Files sebagai penangan PDF. Bukti mentah disimpan lokal demi privasi.
+
+Keputusan pemilik proyek mengizinkan merge dan rilis dengan QA parsial setelah build R8, 49 unit test debug dan perbandingan kode RC3 lulus. Tidak ada persetujuan QA menyeluruh. Lanjutkan pengujian duplikasi transaksi, retensi dompet arsip, jaringan, isolasi API, AI, pembukaan PDF dan performa pada APK rilis. [Catatan rilis](https://github.com/Kysohee18/0046_RekapTF/releases/tag/v0.1.1).
