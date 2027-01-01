@@ -1,5 +1,19 @@
 # RekapTF — Android
 
+**Rilis Android 0.1.0** · [Unduh APK](https://github.com/Kysohee18/0046_RekapTF/releases/download/v0.1.0-rc3/RekapTF-0.1.0-rc3.apk) · [Catatan rilis dan SHA-256](https://github.com/Kysohee18/0046_RekapTF/releases/tag/v0.1.0-rc3) · [Cara berkontribusi](#kontribusi)
+
+Dari struk ke laporan pemasukan UMKM. Pilih bukti, periksa nominal dan tanggal, lalu konfirmasi transaksi. Lihat pemasukan tiap dompet di Beranda dan ekspor rekap periode pilihan ke PDF.
+
+> **Sebelum mencoba** — APK memakai Azure staging dan sertifikat debug. Gunakan akun dan bukti sintetis. Login publik dan QA akhir masih menunggu verifikasi.
+
+## Menuju rilis open source
+
+Kode Android tersedia untuk ditinjau. Laporkan masalah melalui [GitHub Issues](https://github.com/Kysohee18/0046_RekapTF/issues) dengan versi Android, langkah reproduksi, dan hasil yang diharapkan. Hindari data keuangan pribadi, token, atau bukti asli.
+
+Lisensi kode aplikasi belum ditetapkan. Lisensi Roboto Flex hanya berlaku untuk font tersebut.
+
+## Tentang RekapTF
+
 RekapTF membantu pelaku UMKM mencatat pemasukan, membuat draf transaksi dari bukti, dan melihat rekap per periode. Aplikasi Android menggunakan Kotlin dan Jetpack Compose. Perilaku yang didokumentasikan mengacu pada SRS RekapTF v0.17; status implementasi dan uji dicatat terpisah.
 
 [Repositori backend Express](https://github.com/Kysohee18/RekapTF-backend) · [Rencana sprint Desember 2026](docs/sprint-desember-2026.md)
