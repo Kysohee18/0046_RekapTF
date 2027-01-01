@@ -1,6 +1,6 @@
 # RekapTF — Android
 
-**Rilis Android 0.1.1** · [Unduh APK](https://github.com/Kysohee18/0046_RekapTF/releases/download/v0.1.1/RekapTF-0.1.1.apk) · [Catatan rilis dan SHA-256](https://github.com/Kysohee18/0046_RekapTF/releases/tag/v0.1.1) · [Cara berkontribusi](#kontribusi)
+**Rilis Android 0.1.2** · [Unduh APK](https://github.com/Kysohee18/0046_RekapTF/releases/download/v0.1.2/RekapTF-0.1.2.apk) · [Catatan rilis dan SHA-256](https://github.com/Kysohee18/0046_RekapTF/releases/tag/v0.1.2) · [Cara berkontribusi](#kontribusi)
 
 Dari struk ke laporan pemasukan UMKM. Pilih bukti, periksa nominal dan tanggal, lalu konfirmasi transaksi. Lihat pemasukan tiap dompet di Beranda dan ekspor rekap periode pilihan ke PDF.
 

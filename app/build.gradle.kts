@@ -31,8 +31,8 @@ android {
         applicationId = "id.ac.rekaptf"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", googleClientId.get().asBuildConfigString())
     }
 
@@ -43,7 +43,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "API_BASE_URL", apiBaseUrl.orElse("").get().asBuildConfigString())
             buildConfigField("boolean", "REKAP_LOCAL_OCR", localOcr.orElse(true).get().toString())
         }
